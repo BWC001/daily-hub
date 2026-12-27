@@ -493,6 +493,59 @@
       display: flex;
       flex-direction: column;
       gap: 14px;
+      scroll-margin-top: 20px;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease;
+    }
+
+    .card.is-focused {
+      border-color: rgba(56, 189, 248, 0.7);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), var(--shadow);
+    }
+
+    .commute-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .commute-controls-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .segment-compact {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .segment-compact button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .segment-compact button:hover {
+      color: var(--text);
+    }
+
+    .segment-compact button.active {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      color: #ffffff;
     }
 
     .card-header {
@@ -1229,13 +1282,21 @@
           <span class="nav-icon">☀️</span>
           <span class="nav-label">Morning Briefing</span>
         </a>
+        <a class="nav-item" href="#commute-section" data-nav="commute" title="Commute / การเดินทาง">
+          <span class="nav-icon">🚗</span>
+          <span class="nav-label">Commute / การเดินทาง</span>
+        </a>
+        <a class="nav-item" href="#priorities-section" data-nav="priorities" title="Top 3 Priorities">
+          <span class="nav-icon">🎯</span>
+          <span class="nav-label">Top 3 Priorities</span>
+        </a>
         <a class="nav-item" href="./watchlist.html" title="Movie Watchlist">
           <span class="nav-icon">🎬</span>
           <span class="nav-label">Watchlist</span>
         </a>
         <a class="nav-item" href="#card-vitamins" data-nav="vitamins" title="Vitamins & Supplements">
           <span class="nav-icon">💊</span>
-          <span class="nav-label">Vitamins</span>
+          <span class="nav-label">Vitamins &amp; Supplements</span>
         </a>
         <a class="nav-item" href="#card-price-tracker" data-nav="price" title="Price Tracker">
           <span class="nav-icon">🏷️</span>
@@ -1383,7 +1444,7 @@
       </article>
 
       <!-- 3. Smart Commute Alert -->
-      <article class="card" id="card-commute">
+      <article class="card" id="commute-section">
         <div class="card-header">
           <div class="card-title">
             <span class="card-icon">🚗</span>
@@ -1392,11 +1453,17 @@
           <span id="commute-source-pill" class="pill pill-muted">—</span>
         </div>
 
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+        <div class="commute-controls">
           <div style="font-size: 0.85rem; color: var(--text-muted);" id="commute-route-label">
             Bang Phli → Central Bangkok
           </div>
-          <span id="commute-date-badge" class="date-badge">📅 —</span>
+          <div class="commute-controls-right">
+            <span id="commute-date-badge" class="date-badge">📅 —</span>
+            <div class="segment-compact" role="group" aria-label="Commute day toggle">
+              <button type="button" id="commute-day-today" data-commute-day="today">Today</button>
+              <button type="button" id="commute-day-tomorrow" data-commute-day="tomorrow">Tomorrow</button>
+            </div>
+          </div>
         </div>
 
         <div class="route-compare">
@@ -1434,7 +1501,7 @@
       </article>
 
       <!-- 4. Top 3 Priorities -->
-      <article class="card" id="card-priorities">
+      <article class="card" id="priorities-section">
         <div class="card-header">
           <div class="card-title">
             <span class="card-icon">🎯</span>
@@ -1505,6 +1572,7 @@
 
       let briefingData = null;
       let selectedDayKey = new Date().getHours() >= 18 ? "tomorrow" : "today";
+      let commuteDayKey = selectedDayKey;
       let autoSelectedEvening = new Date().getHours() >= 18;
       let activeWakePreview = "05:00";
       let isEditingPriorities = false;
@@ -1568,9 +1636,9 @@
         return "var(--danger)";
       }
 
-      function getSelectedDayData() {
+      function getDayDataByKey(dayKey) {
         if (!briefingData) return null;
-        if (briefingData[selectedDayKey]) return briefingData[selectedDayKey];
+        if (briefingData[dayKey]) return briefingData[dayKey];
         if (briefingData.today) return briefingData.today;
         // Fallback for legacy single-day schema
         return {
@@ -1582,6 +1650,10 @@
           sleep_caffeine: briefingData.sleep_caffeine,
           commute: briefingData.commute
         };
+      }
+
+      function getSelectedDayData() {
+        return getDayDataByKey(selectedDayKey);
       }
 
       function renderDaySwitcher() {
@@ -1691,7 +1763,18 @@
           `Wake target ${wakeTime} (${dateLabel}) · Includes ${bufferMin} min fall-asleep buffer (90 min/cycle).`;
       }
 
-      function renderCommute(dayData) {
+      function renderCommute(dayKeyOverride) {
+        const key = dayKeyOverride || commuteDayKey;
+        const dayData = getDayDataByKey(key);
+        if (!dayData || !dayData.commute) return;
+        commuteDayKey = key;
+
+        const isToday = commuteDayKey === "today";
+        $("commute-day-today").classList.toggle("active", isToday);
+        $("commute-day-today").setAttribute("aria-pressed", String(isToday));
+        $("commute-day-tomorrow").classList.toggle("active", !isToday);
+        $("commute-day-tomorrow").setAttribute("aria-pressed", String(!isToday));
+
         const c = dayData.commute;
         const dateLabel = c.date_label || dayData.date_label || "";
         $("commute-date-badge").textContent = `📅 ${dateLabel}`;
@@ -1728,7 +1811,7 @@
         renderDaySwitcher();
         renderRunning(dayData);
         renderSleep(dayData.alarm?.wake_time || "05:00", dayData);
-        renderCommute(dayData);
+        renderCommute(commuteDayKey);
       }
 
       function getDateKey() {
@@ -2194,6 +2277,9 @@
           if (!briefingData[selectedDayKey] && briefingData.today) {
             selectedDayKey = "today";
           }
+          if (!briefingData[commuteDayKey] && briefingData.today) {
+            commuteDayKey = "today";
+          }
           renderSelectedDay();
           renderPriorities();
           renderVitamins(briefingData);
@@ -2232,6 +2318,16 @@
         applySidebarCollapse(next);
       });
 
+      function pulseFocusCard(selector) {
+        if (!selector || !selector.startsWith("#") || selector === "#top") return;
+        const target = document.querySelector(selector);
+        if (!target || !target.classList.contains("card")) return;
+        target.classList.remove("is-focused");
+        void target.offsetWidth;
+        target.classList.add("is-focused");
+        setTimeout(() => target.classList.remove("is-focused"), 1400);
+      }
+
       document.querySelectorAll(".sidebar a.nav-item").forEach((link) => {
         link.addEventListener("click", () => {
           setDrawer(false);
@@ -2241,11 +2337,16 @@
               el.classList.toggle("active", el === link);
             });
           }
+          const href = link.getAttribute("href") || "";
+          if (href.startsWith("#")) {
+            pulseFocusCard(href);
+          }
         });
       });
 
       function switchDay(dayKey) {
         selectedDayKey = dayKey;
+        commuteDayKey = dayKey;
         autoSelectedEvening = false;
         renderSelectedDay();
         setDrawer(false);
@@ -2253,6 +2354,13 @@
 
       ["tab-today", "tab-tomorrow", "side-day-today", "side-day-tomorrow"].forEach((id) => {
         $(id).addEventListener("click", () => switchDay($(id).dataset.day));
+      });
+
+      // Independent Today / Tomorrow toggle inside Smart Commute Alert card
+      ["commute-day-today", "commute-day-tomorrow"].forEach((id) => {
+        $(id).addEventListener("click", () => {
+          renderCommute($(id).dataset.commuteDay);
+        });
       });
 
       // Event wiring
