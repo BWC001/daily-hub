@@ -106,6 +106,7 @@
     .topbar-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 8px;
     }
 
@@ -633,6 +634,125 @@
       text-decoration: underline;
     }
 
+    /* Price Tracker */
+    .price-section {
+      margin-top: 18px;
+    }
+
+    .price-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 700px) {
+      .price-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .price-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .price-item.is-hit {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.12), rgba(56, 189, 248, 0.06));
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+
+    .price-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .price-item-name {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    a.price-item-name:hover {
+      color: var(--accent);
+      text-decoration: underline;
+    }
+
+    .price-meta-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 4px;
+    }
+
+    .price-values {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .price-stat {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .price-stat-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .price-stat-val {
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .price-note {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .price-item-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .price-empty {
+      text-align: center;
+      padding: 24px 16px;
+      border-radius: var(--radius-sm);
+      background: rgba(255, 255, 255, 0.02);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .price-empty p {
+      margin: 0;
+      font-size: 0.88rem;
+      max-width: 440px;
+    }
+
     /* Footer & Alerts */
     .error-banner {
       display: none;
@@ -669,6 +789,7 @@
       <div class="topbar-actions">
         <button id="refresh-btn" class="btn btn-icon" type="button" title="Refresh briefing" aria-label="Refresh briefing">↻</button>
         <a class="btn btn-primary" href="./watchlist.html">🎬 Watchlist</a>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer">🏷️ Price Tracker</a>
       </div>
     </header>
 
@@ -815,6 +936,24 @@
       </article>
     </section>
 
+    <!-- 5. Price Tracker -->
+    <section class="price-section" aria-label="Price Tracker">
+      <article class="card" id="card-price-tracker">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">🏷️</span>
+            <span>Price Tracker</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="price-tracker-pill" class="pill pill-muted">0 Items</span>
+            <a class="link-btn" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer">Open Sheet ↗</a>
+          </div>
+        </div>
+
+        <div id="price-tracker-body"></div>
+      </article>
+    </section>
+
     <footer class="footer">
       Daily Hub · Serverless GitHub Pages Dashboard · Open-Meteo &amp; Local Storage
     </footer>
@@ -824,6 +963,7 @@
     (function () {
       const STORAGE_PREFIX = "dailyHub.priorities.v1.";
       const CUSTOM_TEXT_KEY = "dailyHub.priorities.customTexts.v1";
+      const PRICE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit";
 
       let briefingData = null;
       let activeWakePreview = "05:00";
@@ -1079,6 +1219,158 @@
         $("edit-priorities-btn").textContent = isEditingPriorities ? "✓ Save priorities" : "✎ Edit priorities";
       }
 
+      function parseNumericPrice(val) {
+        if (typeof val === "number" && Number.isFinite(val)) return val;
+        if (typeof val === "string") {
+          const cleaned = val.replace(/[^0-9.-]/g, "");
+          if (cleaned) {
+            const num = Number(cleaned);
+            if (Number.isFinite(num)) return num;
+          }
+        }
+        return null;
+      }
+
+      function formatPrice(val) {
+        if (val === null || val === undefined || val === "") return "—";
+        if (typeof val === "number" && Number.isFinite(val)) {
+          return "฿" + val.toLocaleString("en-US", { maximumFractionDigits: 2 });
+        }
+        const trimmed = String(val).trim();
+        if (/^-?\d+(\.\d+)?$/.test(trimmed)) {
+          return "฿" + Number(trimmed).toLocaleString("en-US", { maximumFractionDigits: 2 });
+        }
+        return trimmed;
+      }
+
+      function isSafeHttpUrl(url) {
+        if (typeof url !== "string") return false;
+        const trimmed = url.trim();
+        return /^https?:\/\//i.test(trimmed);
+      }
+
+      function statusPillClass(status, isHit) {
+        const s = String(status || "").toLowerCase();
+        if (isHit || /buy|deal|hit|drop|below|target|ready/.test(s)) return "pill-good";
+        if (/out|sold|high|over|cancel|stop/.test(s)) return "pill-danger";
+        if (/wait|watch|track|hold|pending/.test(s)) return "pill-warn";
+        return "pill-info";
+      }
+
+      function renderPriceTracker(data) {
+        const items = Array.isArray(data?.price_tracker) ? data.price_tracker : [];
+        const body = $("price-tracker-body");
+        const pill = $("price-tracker-pill");
+        body.innerHTML = "";
+
+        if (items.length === 0) {
+          pill.textContent = "0 Items";
+          pill.className = "pill pill-muted";
+
+          const empty = document.createElement("div");
+          empty.className = "price-empty";
+          empty.innerHTML = `
+            <p>No tracked items in <code>data.json</code> yet. Add items in Google Sheets or connect <code>PRICE_TRACKER_CSV_URL</code> to sync automatically.</p>
+            <a class="btn" href="${PRICE_SHEET_URL}" target="_blank" rel="noopener noreferrer">🏷️ Edit in Google Sheets ↗</a>
+          `;
+          body.appendChild(empty);
+          return;
+        }
+
+        let hitCount = 0;
+        const grid = document.createElement("div");
+        grid.className = "price-grid";
+
+        items.forEach((item) => {
+          const currNum = parseNumericPrice(item.current_price);
+          const targetNum = parseNumericPrice(item.target_price);
+          const isHit = currNum !== null && targetNum !== null && currNum <= targetNum;
+          if (isHit) hitCount++;
+
+          const card = document.createElement("div");
+          card.className = "price-item" + (isHit ? " is-hit" : "");
+
+          const head = document.createElement("div");
+          head.className = "price-item-head";
+
+          const left = document.createElement("div");
+          const hasUrl = isSafeHttpUrl(item.url);
+          const titleEl = document.createElement(hasUrl ? "a" : "div");
+          titleEl.className = "price-item-name";
+          titleEl.textContent = item.name || "Untitled item";
+          if (hasUrl) {
+            titleEl.href = item.url.trim();
+            titleEl.target = "_blank";
+            titleEl.rel = "noopener noreferrer";
+          }
+          left.appendChild(titleEl);
+
+          if (item.platform) {
+            const metaRow = document.createElement("div");
+            metaRow.className = "price-meta-row";
+            const plat = document.createElement("span");
+            plat.className = "priority-tag";
+            plat.textContent = item.platform;
+            metaRow.appendChild(plat);
+            left.appendChild(metaRow);
+          }
+
+          const statusBadge = document.createElement("span");
+          const statusText = item.status || (isHit ? "Target Hit" : "Watching");
+          statusBadge.className = "pill " + statusPillClass(statusText, isHit);
+          statusBadge.textContent = statusText;
+
+          head.appendChild(left);
+          head.appendChild(statusBadge);
+          card.appendChild(head);
+
+          const vals = document.createElement("div");
+          vals.className = "price-values";
+
+          const currBox = document.createElement("div");
+          currBox.className = "price-stat";
+          currBox.innerHTML = `<div class="price-stat-label">Current</div><div class="price-stat-val"></div>`;
+          const currValEl = currBox.querySelector(".price-stat-val");
+          currValEl.textContent = formatPrice(item.current_price);
+          if (isHit) currValEl.style.color = "var(--good)";
+
+          const targetBox = document.createElement("div");
+          targetBox.className = "price-stat";
+          targetBox.innerHTML = `<div class="price-stat-label">Target</div><div class="price-stat-val"></div>`;
+          targetBox.querySelector(".price-stat-val").textContent = formatPrice(item.target_price);
+
+          vals.appendChild(currBox);
+          vals.appendChild(targetBox);
+          card.appendChild(vals);
+
+          if (item.note) {
+            const noteEl = document.createElement("p");
+            noteEl.className = "price-note";
+            noteEl.textContent = item.note;
+            card.appendChild(noteEl);
+          }
+
+          if (hasUrl) {
+            const foot = document.createElement("div");
+            foot.className = "price-item-foot";
+            const link = document.createElement("a");
+            link.className = "link-btn";
+            link.href = item.url.trim();
+            link.target = "_blank";
+            link.rel = "noopener noreferrer";
+            link.textContent = "Open product link ↗";
+            foot.appendChild(link);
+            card.appendChild(foot);
+          }
+
+          grid.appendChild(card);
+        });
+
+        pill.textContent = hitCount > 0 ? `${hitCount} Target Hit · ${items.length} Total` : `${items.length} Tracked`;
+        pill.className = "pill " + (hitCount > 0 ? "pill-good" : "pill-info");
+        body.appendChild(grid);
+      }
+
       async function loadBriefing() {
         const errEl = $("error-banner");
         errEl.style.display = "none";
@@ -1095,6 +1387,7 @@
           renderSleep(briefingData.running?.wake_time || "05:00");
           renderCommute(briefingData);
           renderPriorities();
+          renderPriceTracker(briefingData);
         } catch (err) {
           errEl.style.display = "block";
           errEl.textContent =

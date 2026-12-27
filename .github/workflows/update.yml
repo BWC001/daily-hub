@@ -33,6 +33,7 @@ jobs:
           COMMUTE_ORIGIN: ${{ vars.COMMUTE_ORIGIN }}
           COMMUTE_DESTINATION: ${{ vars.COMMUTE_DESTINATION }}
           COMMUTE_ARRIVE_BY: ${{ vars.COMMUTE_ARRIVE_BY }}
+          PRICE_TRACKER_CSV_URL: ${{ vars.PRICE_TRACKER_CSV_URL }}
         run: python update_briefing.py
 
       - name: Commit and push updated data.json

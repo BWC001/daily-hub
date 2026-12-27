@@ -11,7 +11,9 @@ Dependencies: requests only (+ Python 3 standard library).
 
 from __future__ import annotations
 
+import csv
 import html
+import io
 import json
 import os
 import ssl
@@ -53,6 +55,8 @@ COMMUTE_ARRIVE_BY = (os.getenv("COMMUTE_ARRIVE_BY") or "").strip() or "09:00"
 COMMUTE_BUFFER_MIN = 10
 DEFAULT_TOLL_MINUTES = 42
 DEFAULT_NO_TOLL_MINUTES = 65
+
+PRICE_TRACKER_CSV_URL = (os.getenv("PRICE_TRACKER_CSV_URL") or "").strip()
 
 REQUEST_TIMEOUT_SEC = 15
 DATA_FILE = Path(__file__).resolve().parent / "data.json"
@@ -146,6 +150,76 @@ def load_existing_priorities() -> list[dict[str, str]]:
     except (OSError, ValueError):
         pass
     return DEFAULT_PRIORITIES
+
+
+def load_existing_price_tracker() -> list[dict[str, Any]]:
+    if not DATA_FILE.exists():
+        return []
+    try:
+        existing = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        items = existing.get("price_tracker")
+        if isinstance(items, list):
+            return items
+    except (OSError, ValueError):
+        pass
+    return []
+
+
+def _parse_price_value(raw: str) -> int | float | str:
+    text = raw.strip()
+    if not text:
+        return ""
+    cleaned = text.replace(",", "").replace("฿", "").replace("$", "").strip()
+    try:
+        num = float(cleaned)
+        return int(num) if num.is_integer() else round(num, 2)
+    except ValueError:
+        return text
+
+
+def fetch_price_tracker() -> list[dict[str, Any]]:
+    existing = load_existing_price_tracker()
+    if not PRICE_TRACKER_CSV_URL:
+        return existing
+
+    try:
+        resp = HTTP.get(PRICE_TRACKER_CSV_URL, timeout=REQUEST_TIMEOUT_SEC)
+        resp.raise_for_status()
+        resp.encoding = resp.encoding or "utf-8"
+
+        reader = csv.DictReader(io.StringIO(resp.text))
+        parsed_items: list[dict[str, Any]] = []
+
+        for row in reader:
+            norm = {
+                (k or "").strip().lower().replace(" ", "_"): (v or "").strip()
+                for k, v in row.items()
+            }
+            name = norm.get("name") or norm.get("item") or norm.get("product") or ""
+            if not name:
+                continue
+
+            parsed_items.append(
+                {
+                    "name": name,
+                    "platform": norm.get("platform") or norm.get("store") or "",
+                    "current_price": _parse_price_value(
+                        norm.get("current_price") or norm.get("current") or norm.get("price") or ""
+                    ),
+                    "target_price": _parse_price_value(
+                        norm.get("target_price") or norm.get("target") or ""
+                    ),
+                    "status": norm.get("status") or "",
+                    "url": norm.get("url") or norm.get("link") or "",
+                    "note": norm.get("note") or norm.get("notes") or "",
+                }
+            )
+
+        print(f"[price_tracker] Synced {len(parsed_items)} items from Google Sheets CSV.")
+        return parsed_items
+    except Exception as exc:  # noqa: BLE001 — preserve existing data on fetch/parse failure
+        print(f"[price_tracker] CSV fetch failed, keeping existing data: {exc}")
+        return existing
 
 
 # ---------------------------------------------------------------------------
@@ -517,6 +591,7 @@ def main() -> None:
     sleep_caffeine = build_sleep_caffeine(running["wake_time"])
     commute = build_commute()
     priorities = load_existing_priorities()
+    price_tracker = fetch_price_tracker()
 
     payload = {
         "updated_at": now_ict.isoformat(timespec="seconds"),
@@ -532,6 +607,7 @@ def main() -> None:
         "sleep_caffeine": sleep_caffeine,
         "commute": commute,
         "priorities": priorities,
+        "price_tracker": price_tracker,
     }
 
     DATA_FILE.write_text(
