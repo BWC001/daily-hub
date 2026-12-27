@@ -1583,8 +1583,8 @@
       const PRICE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit";
 
       let briefingData = null;
-      let selectedDayKey = new Date().getHours() >= 18 ? "tomorrow" : "today";
-      let commuteDayKey = selectedDayKey;
+      let selectedBriefingDay = new Date().getHours() >= 18 ? "tomorrow" : "today";
+      let selectedCommuteDay = selectedBriefingDay;
       let autoSelectedEvening = new Date().getHours() >= 18;
       let activeWakePreview = "05:00";
       let isEditingPriorities = false;
@@ -1665,7 +1665,7 @@
       }
 
       function getSelectedDayData() {
-        return getDayDataByKey(selectedDayKey);
+        return getDayDataByKey(selectedBriefingDay);
       }
 
       function renderDaySwitcher() {
@@ -1675,14 +1675,14 @@
         $("tab-today-date").textContent = todayLabel;
         $("tab-tomorrow-date").textContent = tomorrowLabel;
 
-        const isToday = selectedDayKey === "today";
+        const isToday = selectedBriefingDay === "today";
         $("tab-today").classList.toggle("active", isToday);
         $("tab-today").setAttribute("aria-selected", String(isToday));
         $("tab-tomorrow").classList.toggle("active", !isToday);
         $("tab-tomorrow").setAttribute("aria-selected", String(!isToday));
 
         const hintEl = $("day-hint");
-        if (autoSelectedEvening && selectedDayKey === "tomorrow") {
+        if (autoSelectedEvening && selectedBriefingDay === "tomorrow") {
           hintEl.textContent = "Auto-showing Tomorrow (after 18:00)";
         } else {
           hintEl.textContent = `Showing ${isToday ? "Today" : "Tomorrow"} · ${isToday ? todayLabel : tomorrowLabel}`;
@@ -1692,7 +1692,7 @@
       function renderRunning(dayData) {
         const run = dayData.alarm;
         const dateLabel = dayData.date_label || briefingData?.date_label || "Today";
-        const dayPrefix = selectedDayKey === "tomorrow" ? "Tomorrow · " : "Today · ";
+        const dayPrefix = selectedBriefingDay === "tomorrow" ? "Tomorrow · " : "Today · ";
 
         $("run-date-badge").textContent = `📅 ${dayPrefix}${dateLabel}`;
 
@@ -1772,13 +1772,13 @@
           `Wake target ${wakeTime} (${dateLabel}) · Includes ${bufferMin} min fall-asleep buffer (90 min/cycle).`;
       }
 
-      function renderCommute(dayKeyOverride) {
-        const key = dayKeyOverride || commuteDayKey;
+      function renderCommute(dayKey) {
+        const key = dayKey || selectedCommuteDay;
         const dayData = getDayDataByKey(key);
         if (!dayData || !dayData.commute) return;
-        commuteDayKey = key;
+        selectedCommuteDay = key;
 
-        const isToday = commuteDayKey === "today";
+        const isToday = selectedCommuteDay === "today";
         $("commute-day-today").classList.toggle("active", isToday);
         $("commute-day-today").setAttribute("aria-pressed", String(isToday));
         $("commute-day-tomorrow").classList.toggle("active", !isToday);
@@ -1821,13 +1821,14 @@
         $("maps-link").href = c.google_maps_url || "https://www.google.com/maps";
       }
 
-      function renderSelectedDay() {
-        const dayData = getSelectedDayData();
+      function renderBriefing(dayKey) {
+        const key = dayKey || selectedBriefingDay;
+        const dayData = getDayDataByKey(key);
         if (!dayData) return;
+        selectedBriefingDay = key;
         renderDaySwitcher();
         renderRunning(dayData);
         renderSleep(dayData.alarm?.wake_time || "05:00", dayData);
-        renderCommute(commuteDayKey);
       }
 
       function getDateKey() {
@@ -2290,13 +2291,14 @@
           $("location-label").textContent = briefingData.location?.name || "Bang Phli, Samut Prakan";
           $("updated-label").textContent = formatUpdated(briefingData.updated_at);
 
-          if (!briefingData[selectedDayKey] && briefingData.today) {
-            selectedDayKey = "today";
+          if (!briefingData[selectedBriefingDay] && briefingData.today) {
+            selectedBriefingDay = "today";
           }
-          if (!briefingData[commuteDayKey] && briefingData.today) {
-            commuteDayKey = "today";
+          if (!briefingData[selectedCommuteDay] && briefingData.today) {
+            selectedCommuteDay = "today";
           }
-          renderSelectedDay();
+          renderBriefing(selectedBriefingDay);
+          renderCommute(selectedCommuteDay);
           renderPriorities();
           renderVitamins(briefingData);
           renderPriceTracker(briefingData);
@@ -2360,22 +2362,20 @@
         });
       });
 
-      function switchDay(dayKey) {
-        selectedDayKey = dayKey;
-        commuteDayKey = dayKey;
-        autoSelectedEvening = false;
-        renderSelectedDay();
-        setDrawer(false);
-      }
-
+      // Top Today / Tomorrow toggle (Briefing cards ONLY)
       ["tab-today", "tab-tomorrow"].forEach((id) => {
-        $(id).addEventListener("click", () => switchDay($(id).dataset.day));
+        $(id).addEventListener("click", () => {
+          selectedBriefingDay = $(id).dataset.day;
+          autoSelectedEvening = false;
+          renderBriefing(selectedBriefingDay);
+        });
       });
 
-      // Independent Today / Tomorrow toggle inside Smart Commute Alert card
+      // Independent Today / Tomorrow toggle inside Smart Commute Alert card ONLY
       ["commute-day-today", "commute-day-tomorrow"].forEach((id) => {
         $(id).addEventListener("click", () => {
-          renderCommute($(id).dataset.commuteDay);
+          selectedCommuteDay = $(id).dataset.commuteDay;
+          renderCommute(selectedCommuteDay);
         });
       });
 
