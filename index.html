@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Daily Hub" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="description" content="Personal Morning Briefing Dashboard — Running Alarm, Sleep & Caffeine Window, Smart Commute, and Top 3 Priorities." />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0f19'/%3E%3Ccircle cx='32' cy='28' r='13' fill='%2338bdf8'/%3E%3Cpath d='M12 45c6-4 13-6 20-6s14 2 20 6v7H12z' fill='%231e293b'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%230b0f19'/%3E%3Ccircle cx='90' cy='80' r='36' fill='%2338bdf8'/%3E%3Cpath d='M32 126c16-10 35-15 58-15s42 5 58 15v18H32z' fill='%231e293b'/%3E%3C/svg%3E" />
+  <title>Daily Hub — Morning Briefing</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-accent: radial-gradient(circle at 15% 0%, rgba(56, 189, 248, 0.14), transparent 42%),
+                   radial-gradient(circle at 85% 10%, rgba(129, 140, 248, 0.12), transparent 38%);
+      --surface: #121826;
+      --surface-2: #182133;
+      --surface-3: #1f2a40;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.14);
+      --good: #34d399;
+      --good-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --radius: 20px;
+      --radius-sm: 13px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-meta {
+      margin-top: 4px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot-sep {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      display: inline-block;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-3);
+      border-color: rgba(56, 189, 248, 0.4);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0ea5e9, #6366f1);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      border-color: transparent;
+    }
+
+    .btn-icon {
+      width: 42px;
+      padding: 0;
+    }
+
+    /* Dashboard Grid: 1-col on phone, 2-col on iPad mini 6 (744px+) & desktop */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 700px) {
+      .app {
+        padding: calc(22px + env(safe-area-inset-top)) 24px calc(36px + env(safe-area-inset-bottom));
+      }
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 1.05rem;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .pill-good { background: var(--good-soft); color: var(--good); border: 1px solid rgba(52, 211, 153, 0.3); }
+    .pill-warn { background: var(--warn-soft); color: var(--warn); border: 1px solid rgba(251, 191, 36, 0.3); }
+    .pill-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid rgba(251, 113, 133, 0.3); }
+    .pill-info { background: var(--accent-soft); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.3); }
+    .pill-muted { background: var(--surface-2); color: var(--text-muted); border: 1px solid var(--border); }
+
+    /* Running Alarm */
+    .wake-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .wake-banner.is-go {
+      background: linear-gradient(135deg, rgba(52, 211, 153, 0.14), rgba(56, 189, 248, 0.08));
+      border-color: rgba(52, 211, 153, 0.3);
+    }
+
+    .wake-banner.is-rest {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.14), rgba(251, 113, 133, 0.08));
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    .wake-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    .wake-time-big {
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      margin-top: 2px;
+    }
+
+    .wake-reason {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      max-width: 240px;
+      text-align: right;
+    }
+
+    .metrics-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 11px 10px;
+      text-align: center;
+    }
+
+    .metric-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .metric-val {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin-top: 3px;
+    }
+
+    .metric-sub {
+      font-size: 0.72rem;
+      color: var(--text-dim);
+      margin-top: 2px;
+    }
+
+    .hourly-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hour-chip {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 0.78rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hour-chip strong {
+      font-size: 0.82rem;
+      color: var(--text);
+    }
+
+    .hour-chip span {
+      color: var(--text-muted);
+    }
+
+    .training-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+    }
+
+    .training-box .kicker {
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .training-box .plan-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .training-box .plan-detail {
+      font-size: 0.83rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Sleep & Caffeine */
+    .segment {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .segment button {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .segment button.active {
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    .sleep-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .sleep-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .sleep-row.recommended {
+      background: linear-gradient(135deg, rgba(129, 140, 248, 0.18), rgba(56, 189, 248, 0.08));
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+
+    .sleep-cycle {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sleep-cycle strong {
+      font-size: 0.92rem;
+    }
+
+    .sleep-cycle span {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+    }
+
+    .sleep-bedtime {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .caffeine-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.13), rgba(245, 158, 11, 0.05));
+      border: 1px solid rgba(251, 191, 36, 0.28);
+    }
+
+    .caffeine-box .title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--warn);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .caffeine-box .sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .caffeine-time {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: #fef3c7;
+      white-space: nowrap;
+    }
+
+    /* Commute */
+    .route-compare {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .route-box {
+      padding: 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .route-box.best {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.16), rgba(52, 211, 153, 0.08));
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .route-type {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .route-mins {
+      font-size: 1.65rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .route-mins small {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .route-sub {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .leave-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .leave-time {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .maps-btn {
+      width: 100%;
+    }
+
+    /* Priorities */
+    .priority-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .priority-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 13px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .priority-item:hover {
+      border-color: var(--border-strong);
+    }
+
+    .priority-item.done {
+      opacity: 0.65;
+      background: rgba(52, 211, 153, 0.06);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+
+    .priority-checkbox {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 2px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #0b0f19;
+    }
+
+    .priority-item.done .priority-checkbox {
+      background: var(--good);
+      border-color: var(--good);
+    }
+
+    .priority-text {
+      flex: 1;
+      font-size: 0.92rem;
+      font-weight: 500;
+    }
+
+    .priority-item.done .priority-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .priority-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .priority-input {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+
+    .priority-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: auto;
+    }
+
+    .link-btn {
+      border: 0;
+      background: transparent;
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 2px;
+    }
+
+    .link-btn:hover {
+      text-decoration: underline;
+    }
+
+    /* Footer & Alerts */
+    .error-banner {
+      display: none;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--danger-soft);
+      border: 1px solid rgba(251, 113, 133, 0.35);
+      color: #fecdd3;
+      margin-bottom: 16px;
+      font-size: 0.88rem;
+    }
+
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1 id="greeting">☀️ Morning Briefing</h1>
+        <div class="brand-meta">
+          <span id="date-label">Loading date…</span>
+          <span class="dot-sep"></span>
+          <span id="location-label">Bang Phli, Samut Prakan</span>
+          <span class="dot-sep"></span>
+          <span id="updated-label">Syncing…</span>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <button id="refresh-btn" class="btn btn-icon" type="button" title="Refresh briefing" aria-label="Refresh briefing">↻</button>
+        <a class="btn btn-primary" href="./watchlist.html">🎬 Watchlist</a>
+      </div>
+    </header>
+
+    <div id="error-banner" class="error-banner" role="alert"></div>
+
+    <section class="grid" aria-label="Morning briefing cards">
+      <!-- 1. Smart Running Alarm -->
+      <article class="card" id="card-running">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">🏃</span>
+            <span>Smart Running Alarm</span>
+          </div>
+          <span id="run-status-pill" class="pill pill-muted">Loading</span>
+        </div>
+
+        <div id="wake-banner" class="wake-banner">
+          <div>
+            <div class="wake-label">Recommended Wake</div>
+            <div id="wake-time" class="wake-time-big">--:--</div>
+          </div>
+          <div id="run-reason" class="wake-reason">Fetching weather and air quality…</div>
+        </div>
+
+        <div class="metrics-3">
+          <div class="metric-box">
+            <div class="metric-label">Rain (05–07h)</div>
+            <div id="rain-val" class="metric-val">--%</div>
+            <div class="metric-sub" id="rain-sub">Max prob</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">PM 2.5</div>
+            <div id="pm25-val" class="metric-val">--</div>
+            <div class="metric-sub" id="pm25-cat">µg/m³</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Morning Temp</div>
+            <div id="temp-val" class="metric-val">--°C</div>
+            <div class="metric-sub">05–07h avg</div>
+          </div>
+        </div>
+
+        <div id="hourly-strip" class="hourly-strip" aria-label="Hourly morning breakdown"></div>
+
+        <div class="training-box">
+          <div class="kicker">Today's Training Plan</div>
+          <div id="plan-title" class="plan-title">—</div>
+          <div id="plan-detail" class="plan-detail">—</div>
+        </div>
+      </article>
+
+      <!-- 2. Sleep & Caffeine Window -->
+      <article class="card" id="card-sleep">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">😴</span>
+            <span>Sleep &amp; Caffeine Window</span>
+          </div>
+          <div class="segment" role="group" aria-label="Wake time preview">
+            <button type="button" id="wake-btn-05" data-wake="05:00">05:00</button>
+            <button type="button" id="wake-btn-07" data-wake="07:00">07:00</button>
+          </div>
+        </div>
+
+        <div class="sleep-list" id="sleep-list"></div>
+
+        <div class="caffeine-box">
+          <div>
+            <div class="title">☕ Caffeine Cutoff (8–10h before bed)</div>
+            <div class="sub" id="caffeine-sub">Based on 5-cycle recommended bedtime</div>
+          </div>
+          <div class="caffeine-time" id="caffeine-window">--:-- – --:--</div>
+        </div>
+
+        <div class="footer" style="margin-top: 0; text-align: left;" id="sleep-note">
+          Includes 15 min fall-asleep buffer · 90 min per sleep cycle.
+        </div>
+      </article>
+
+      <!-- 3. Smart Commute Alert -->
+      <article class="card" id="card-commute">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">🚗</span>
+            <span>Smart Commute Alert</span>
+          </div>
+          <span id="commute-source-pill" class="pill pill-muted">—</span>
+        </div>
+
+        <div style="font-size: 0.85rem; color: var(--text-muted);" id="commute-route-label">
+          Bang Phli → Central Bangkok
+        </div>
+
+        <div class="route-compare">
+          <div class="route-box" id="box-toll">
+            <div class="route-type">
+              <span>Expressway (Toll)</span>
+              <span id="toll-badge"></span>
+            </div>
+            <div class="route-mins"><span id="toll-mins">--</span> <small>min</small></div>
+            <div class="route-sub" id="toll-sub">Fastest corridor</div>
+          </div>
+          <div class="route-box" id="box-notoll">
+            <div class="route-type">
+              <span>No-Toll Local</span>
+              <span id="notoll-badge"></span>
+            </div>
+            <div class="route-mins"><span id="notoll-mins">--</span> <small>min</small></div>
+            <div class="route-sub" id="notoll-sub">Avoid expressways</div>
+          </div>
+        </div>
+
+        <div class="leave-row">
+          <div>
+            <div class="wake-label">Recommended Leave By</div>
+            <div style="font-size: 0.8rem; color: var(--text-muted);" id="commute-advice">
+              Target arrival --:--
+            </div>
+          </div>
+          <div class="leave-time" id="leave-by">--:--</div>
+        </div>
+
+        <a id="maps-link" class="btn btn-primary maps-btn" href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">
+          📍 Open Directions in Google Maps
+        </a>
+      </article>
+
+      <!-- 4. Top 3 Priorities -->
+      <article class="card" id="card-priorities">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">🎯</span>
+            <span>Top 3 Priorities</span>
+          </div>
+          <span id="priorities-progress" class="pill pill-info">0 / 3 Done</span>
+        </div>
+
+        <div id="priority-list" class="priority-list"></div>
+
+        <div class="priority-footer">
+          <button type="button" id="edit-priorities-btn" class="link-btn">✎ Edit priorities</button>
+          <button type="button" id="reset-priorities-btn" class="link-btn" style="color: var(--text-muted);">Reset today</button>
+        </div>
+      </article>
+    </section>
+
+    <footer class="footer">
+      Daily Hub · Serverless GitHub Pages Dashboard · Open-Meteo &amp; Local Storage
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_PREFIX = "dailyHub.priorities.v1.";
+      const CUSTOM_TEXT_KEY = "dailyHub.priorities.customTexts.v1";
+
+      let briefingData = null;
+      let activeWakePreview = "05:00";
+      let isEditingPriorities = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      function setGreeting() {
+        const hour = new Date().getHours();
+        let text = "☀️ Good Morning";
+        if (hour >= 12 && hour < 17) text = "🌤️ Good Afternoon";
+        else if (hour >= 17 && hour < 22) text = "🌆 Good Evening";
+        else if (hour >= 22 || hour < 4) text = "🌙 Night Prep";
+        $("greeting").textContent = text;
+      }
+
+      function shiftHHMM(hhmm, deltaMinutes) {
+        const [h, m] = hhmm.split(":").map(Number);
+        let total = (h * 60 + m + deltaMinutes) % 1440;
+        if (total < 0) total += 1440;
+        const hh = String(Math.floor(total / 60)).padStart(2, "0");
+        const mm = String(total % 60).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+
+      function computeSleepWindow(wakeTime, bufferMin = 15) {
+        const specs = [
+          { cycles: 6, hours: 9.0, label: "Optimal Recovery", recommended: false },
+          { cycles: 5, hours: 7.5, label: "Recommended", recommended: true },
+          { cycles: 4, hours: 6.0, label: "Latest / Max", recommended: false }
+        ];
+        const options = specs.map((s) => ({
+          ...s,
+          bedtime: shiftHHMM(wakeTime, -(s.cycles * 90 + bufferMin))
+        }));
+        const rec = options.find((o) => o.recommended);
+        const ideal10 = shiftHHMM(rec.bedtime, -600);
+        const latest8 = shiftHHMM(rec.bedtime, -480);
+        return {
+          wake_time: wakeTime,
+          fall_asleep_buffer_min: bufferMin,
+          recommended_bedtime: rec.bedtime,
+          bedtime_options: options,
+          caffeine_cutoff: {
+            ideal_10h: ideal10,
+            latest_8h: latest8,
+            window_label: `${ideal10} – ${latest8}`
+          }
+        };
+      }
+
+      function formatUpdated(isoStr) {
+        if (!isoStr) return "Updated recently";
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return `Updated ${isoStr}`;
+        return "Updated " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      }
+
+      function pmColor(pm) {
+        if (pm <= 25) return "var(--good)";
+        if (pm <= 50) return "var(--warn)";
+        return "var(--danger)";
+      }
+
+      function renderRunning(data) {
+        const run = data.running;
+        const pill = $("run-status-pill");
+        pill.textContent = run.status_label || (run.can_run ? "GOOD TO RUN" : "SKIP RUN");
+        pill.className = "pill " + (run.can_run ? "pill-good" : "pill-warn");
+
+        const banner = $("wake-banner");
+        banner.className = "wake-banner " + (run.can_run ? "is-go" : "is-rest");
+        $("wake-time").textContent = run.wake_time;
+        $("run-reason").textContent = run.reason;
+
+        $("rain-val").textContent = `${run.rain_probability_pct}%`;
+        $("rain-val").style.color = run.rain_probability_pct > 40 ? "var(--danger)" : "var(--accent)";
+
+        $("pm25-val").textContent = `${Number(run.pm25).toFixed(1)}`;
+        $("pm25-val").style.color = pmColor(run.pm25);
+        $("pm25-cat").textContent = `${run.pm25_category} · µg/m³`;
+
+        $("temp-val").textContent = `${Number(run.temperature_c).toFixed(1)}°C`;
+
+        const strip = $("hourly-strip");
+        strip.innerHTML = "";
+        (run.hourly_window || []).forEach((h) => {
+          const el = document.createElement("div");
+          el.className = "hour-chip";
+          el.innerHTML = `
+            <strong>${h.time}</strong>
+            <span>💧 ${h.rain_probability_pct}% · 🌫️ ${Number(h.pm25).toFixed(0)}</span>
+          `;
+          strip.appendChild(el);
+        });
+
+        $("plan-title").textContent = run.training_plan?.title || "Flexible Session";
+        $("plan-detail").textContent = run.training_plan?.detail || "";
+      }
+
+      function renderSleep(wakeTime) {
+        activeWakePreview = wakeTime;
+        const bufferMin = briefingData?.sleep_caffeine?.fall_asleep_buffer_min ?? 15;
+        const calc =
+          briefingData?.sleep_caffeine && briefingData.sleep_caffeine.wake_time === wakeTime
+            ? briefingData.sleep_caffeine
+            : computeSleepWindow(wakeTime, bufferMin);
+
+        const recWake = briefingData?.running?.wake_time || "05:00";
+        ["05:00", "07:00"].forEach((wt) => {
+          const btn = wt === "05:00" ? $("wake-btn-05") : $("wake-btn-07");
+          btn.classList.toggle("active", wt === wakeTime);
+          btn.textContent = wt === recWake ? `${wt} ★` : wt;
+        });
+
+        const list = $("sleep-list");
+        list.innerHTML = "";
+        calc.bedtime_options.forEach((opt) => {
+          const row = document.createElement("div");
+          row.className = "sleep-row" + (opt.recommended ? " recommended" : "");
+          row.innerHTML = `
+            <div class="sleep-cycle">
+              <strong>${opt.cycles} Cycles · ${opt.hours}h ${opt.recommended ? '<span class="pill pill-info" style="margin-left:6px;padding:2px 7px;font-size:0.65rem;">Recommended</span>' : ""}</strong>
+              <span>${opt.label}</span>
+            </div>
+            <div class="sleep-bedtime">${opt.bedtime}</div>
+          `;
+          list.appendChild(row);
+        });
+
+        $("caffeine-window").textContent = calc.caffeine_cutoff.window_label;
+        $("caffeine-sub").textContent =
+          `Ideal by ${calc.caffeine_cutoff.ideal_10h} (10h) · Hard stop ${calc.caffeine_cutoff.latest_8h} (8h) for ${calc.recommended_bedtime} bed`;
+        $("sleep-note").textContent =
+          `Wake target ${wakeTime} · Includes ${bufferMin} min fall-asleep buffer (90 min/cycle).`;
+      }
+
+      function renderCommute(data) {
+        const c = data.commute;
+        const srcPill = $("commute-source-pill");
+        if (c.source === "google_routes_api") {
+          srcPill.textContent = "Live Traffic";
+          srcPill.className = "pill pill-good";
+        } else {
+          srcPill.textContent = "Est. Default";
+          srcPill.className = "pill pill-muted";
+        }
+
+        $("commute-route-label").textContent = `${c.origin_label} → ${c.destination_label}`;
+        $("toll-mins").textContent = c.toll_minutes;
+        $("notoll-mins").textContent = c.no_toll_minutes;
+
+        const isTollBest = c.recommended_route === "toll";
+        $("box-toll").classList.toggle("best", isTollBest);
+        $("box-notoll").classList.toggle("best", !isTollBest);
+        $("toll-badge").innerHTML = isTollBest ? `<span style="color:var(--good)">★ Save ${c.time_saved_minutes}m</span>` : "";
+        $("notoll-badge").innerHTML = !isTollBest ? `<span style="color:var(--good)">★ Best Value</span>` : "";
+        $("toll-sub").textContent = isTollBest ? "Recommended faster route" : `Saves ${c.time_saved_minutes} min`;
+        $("notoll-sub").textContent = !isTollBest ? "Minimal delay without toll" : `+${c.time_saved_minutes} min slower`;
+
+        $("leave-by").textContent = c.leave_by;
+        $("commute-advice").textContent = `${c.recommended_label} · Arrive by ${c.target_arrival}`;
+        $("maps-link").href = c.google_maps_url || "https://www.google.com/maps";
+      }
+
+      function getDateKey() {
+        if (briefingData?.date_iso) return STORAGE_PREFIX + briefingData.date_iso;
+        const now = new Date();
+        return STORAGE_PREFIX + now.toISOString().slice(0, 10);
+      }
+
+      function loadCheckedMap() {
+        try {
+          return JSON.parse(localStorage.getItem(getDateKey()) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveCheckedMap(map) {
+        localStorage.setItem(getDateKey(), JSON.stringify(map));
+      }
+
+      function loadCustomTexts() {
+        try {
+          return JSON.parse(localStorage.getItem(CUSTOM_TEXT_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveCustomTexts(map) {
+        localStorage.setItem(CUSTOM_TEXT_KEY, JSON.stringify(map));
+      }
+
+      function renderPriorities() {
+        const items = briefingData?.priorities || [];
+        const checkedMap = loadCheckedMap();
+        const customTexts = loadCustomTexts();
+        const list = $("priority-list");
+        list.innerHTML = "";
+
+        let doneCount = 0;
+
+        items.slice(0, 3).forEach((item, idx) => {
+          const isDone = Boolean(checkedMap[item.id]);
+          if (isDone) doneCount++;
+          const labelText = customTexts[item.id] ?? item.text;
+
+          if (isEditingPriorities) {
+            const row = document.createElement("div");
+            row.className = "priority-item";
+            row.style.cursor = "default";
+            row.innerHTML = `
+              <span class="priority-tag">#${idx + 1}</span>
+              <input class="priority-input" type="text" data-id="${item.id}" value="${labelText.replace(/"/g, "&quot;")}" aria-label="Priority ${idx + 1}" />
+            `;
+            list.appendChild(row);
+          } else {
+            const row = document.createElement("div");
+            row.className = "priority-item" + (isDone ? " done" : "");
+            row.setAttribute("role", "checkbox");
+            row.setAttribute("aria-checked", String(isDone));
+            row.tabIndex = 0;
+            row.innerHTML = `
+              <span class="priority-checkbox">${isDone ? "✓" : ""}</span>
+              <span class="priority-text"></span>
+              <span class="priority-tag">${item.tag || `P${idx + 1}`}</span>
+            `;
+            row.querySelector(".priority-text").textContent = labelText;
+
+            const toggle = () => {
+              const latest = loadCheckedMap();
+              latest[item.id] = !latest[item.id];
+              saveCheckedMap(latest);
+              renderPriorities();
+            };
+            row.addEventListener("click", toggle);
+            row.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle();
+              }
+            });
+            list.appendChild(row);
+          }
+        });
+
+        const badge = $("priorities-progress");
+        const total = Math.min(items.length, 3);
+        badge.textContent = `${doneCount} / ${total} Done`;
+        badge.className = "pill " + (doneCount === total && total > 0 ? "pill-good" : "pill-info");
+        $("edit-priorities-btn").textContent = isEditingPriorities ? "✓ Save priorities" : "✎ Edit priorities";
+      }
+
+      async function loadBriefing() {
+        const errEl = $("error-banner");
+        errEl.style.display = "none";
+        try {
+          const resp = await fetch(`./data.json?t=${Date.now()}`, { cache: "no-store" });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          briefingData = await resp.json();
+
+          $("date-label").textContent = briefingData.date_label || briefingData.date_iso || "Today";
+          $("location-label").textContent = briefingData.location?.name || "Bang Phli, Samut Prakan";
+          $("updated-label").textContent = formatUpdated(briefingData.updated_at);
+
+          renderRunning(briefingData);
+          renderSleep(briefingData.running?.wake_time || "05:00");
+          renderCommute(briefingData);
+          renderPriorities();
+        } catch (err) {
+          errEl.style.display = "block";
+          errEl.textContent =
+            `Unable to load ./data.json (${err.message}). If opening locally, serve via HTTP (e.g. "python -m http.server") or GitHub Pages.`;
+        }
+      }
+
+      // Event wiring
+      $("refresh-btn").addEventListener("click", loadBriefing);
+
+      $("wake-btn-05").addEventListener("click", () => renderSleep("05:00"));
+      $("wake-btn-07").addEventListener("click", () => renderSleep("07:00"));
+
+      $("edit-priorities-btn").addEventListener("click", () => {
+        if (isEditingPriorities) {
+          const updated = loadCustomTexts();
+          document.querySelectorAll(".priority-input").forEach((input) => {
+            const val = input.value.trim();
+            if (val) updated[input.dataset.id] = val;
+          });
+          saveCustomTexts(updated);
+          isEditingPriorities = false;
+        } else {
+          isEditingPriorities = true;
+        }
+        renderPriorities();
+      });
+
+      $("reset-priorities-btn").addEventListener("click", () => {
+        localStorage.removeItem(getDateKey());
+        localStorage.removeItem(CUSTOM_TEXT_KEY);
+        isEditingPriorities = false;
+        renderPriorities();
+      });
+
+      setGreeting();
+      loadBriefing();
+    })();
+  </script>
+</body>
+</html>

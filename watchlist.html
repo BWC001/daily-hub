@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Daily Hub" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230b0f19'/%3E%3Ccircle cx='32' cy='28' r='13' fill='%23818cf8'/%3E%3Cpath d='M12 45c6-4 13-6 20-6s14 2 20 6v7H12z' fill='%231e293b'/%3E%3C/svg%3E" />
+  <title>Daily Hub — Movie Watchlist Picker</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --bg-accent: radial-gradient(circle at 12% 0%, rgba(129, 140, 248, 0.16), transparent 42%),
+                   radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.12), transparent 38%);
+      --surface: #121826;
+      --surface-2: #182133;
+      --surface-3: #1f2a40;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.25);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --accent: #38bdf8;
+      --indigo: #818cf8;
+      --good: #34d399;
+      --good-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --radius: 20px;
+      --radius-sm: 13px;
+      --shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: var(--bg);
+      background-image: var(--bg-accent);
+      background-attachment: fixed;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: calc(16px + env(safe-area-inset-top)) 16px calc(36px + env(safe-area-inset-bottom));
+    }
+
+    @media (min-width: 700px) {
+      .app {
+        padding: calc(22px + env(safe-area-inset-top)) 24px calc(40px + env(safe-area-inset-bottom));
+      }
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-meta {
+      margin-top: 3px;
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover {
+      background: var(--surface-3);
+      border-color: rgba(129, 140, 248, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1, #0ea5e9);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      border-color: transparent;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+
+    /* Random Picker Panel */
+    .picker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .picker-copy h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+
+    .picker-copy p {
+      margin: 3px 0 0;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+
+    .spotlight {
+      display: none;
+      margin-top: 14px;
+      padding: 16px;
+      border-radius: var(--radius-sm);
+      background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(14, 165, 233, 0.12));
+      border: 1px solid rgba(129, 140, 248, 0.45);
+      animation: popIn 0.22s ease;
+    }
+
+    .spotlight.visible {
+      display: block;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(6px) scale(0.99); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .spotlight-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    .spotlight-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin: 4px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .spotlight-desc {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin: 6px 0 12px;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Filters */
+    .filter-group {
+      margin-bottom: 12px;
+    }
+
+    .filter-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .filter-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .chip.active {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .filter-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 12px;
+      margin-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-label input {
+      accent-color: var(--indigo);
+      width: 17px;
+      height: 17px;
+    }
+
+    /* Add Movie Form */
+    .add-form {
+      display: none;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .add-form.open {
+      display: grid;
+    }
+
+    @media (min-width: 700px) {
+      .add-form.open {
+        grid-template-columns: 2fr 1fr 1fr 1fr;
+      }
+      .add-form .full-span {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .input, .select {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    /* Movie Grid */
+    .movie-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 700px) {
+      .movie-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .movie-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .movie-card.is-picked {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35), var(--shadow);
+    }
+
+    .movie-card.is-watched {
+      opacity: 0.62;
+    }
+
+    .movie-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .movie-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .movie-card.is-watched .movie-title {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .movie-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .badge-mood {
+      color: var(--accent);
+      border-color: rgba(56, 189, 248, 0.28);
+      background: rgba(56, 189, 248, 0.1);
+    }
+
+    .movie-note {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin: 0;
+      flex: 1;
+    }
+
+    .movie-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .watch-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .watch-toggle.watched {
+      background: var(--good-soft);
+      border-color: rgba(52, 211, 153, 0.35);
+      color: var(--good);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius);
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <h1>🎬 Movie Watchlist Picker</h1>
+        <div class="brand-meta" id="stats-line">Loading watchlist…</div>
+      </div>
+      <a class="btn" href="./index.html">← Morning Briefing</a>
+    </header>
+
+    <!-- Random Picker Hero -->
+    <section class="card" aria-label="Random movie picker">
+      <div class="picker-bar">
+        <div class="picker-copy">
+          <h2>Can't decide what to watch tonight?</h2>
+          <p>Picks randomly from your <strong>unwatched</strong> movies matching the active filters.</p>
+        </div>
+        <button id="random-btn" class="btn btn-primary" type="button">🎲 Pick Random Movie</button>
+      </div>
+
+      <div id="spotlight" class="spotlight" aria-live="polite">
+        <div class="spotlight-kicker">Tonight's Pick</div>
+        <div id="spotlight-title" class="spotlight-title">—</div>
+        <div id="spotlight-meta" class="movie-badges"></div>
+        <p id="spotlight-desc" class="spotlight-desc"></p>
+        <div class="spotlight-actions">
+          <button id="spotlight-watch-btn" class="btn" type="button">✓ Mark as Watched</button>
+          <button id="spotlight-again-btn" class="btn btn-primary" type="button">🎲 Spin Again</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Filters & Add Movie -->
+    <section class="card" aria-label="Watchlist filters">
+      <div class="filter-group">
+        <div class="filter-label">Mood</div>
+        <div class="chip-row" id="mood-chips"></div>
+      </div>
+
+      <div class="filter-group">
+        <div class="filter-label">Duration</div>
+        <div class="chip-row" id="duration-chips"></div>
+      </div>
+
+      <div class="filter-toolbar">
+        <label class="toggle-label">
+          <input type="checkbox" id="hide-watched-toggle" />
+          <span>Hide watched movies</span>
+        </label>
+        <button id="toggle-add-btn" class="btn" type="button" style="min-height: 36px; font-size: 0.82rem;">+ Add Movie</button>
+      </div>
+
+      <form id="add-movie-form" class="add-form">
+        <input id="new-title" class="input" type="text" placeholder="Movie title" required />
+        <select id="new-mood" class="select" aria-label="Mood">
+          <option value="Sci-Fi">Sci-Fi</option>
+          <option value="Thriller">Thriller</option>
+          <option value="Feel-Good">Feel-Good</option>
+          <option value="Action">Action</option>
+          <option value="Drama">Drama</option>
+          <option value="Comedy">Comedy</option>
+        </select>
+        <input id="new-duration" class="input" type="number" min="40" max="300" placeholder="Minutes (e.g. 118)" required />
+        <input id="new-year" class="input" type="number" min="1950" max="2030" placeholder="Year (e.g. 2024)" />
+        <input id="new-note" class="input full-span" type="text" placeholder="Short vibe / why watch (optional)" />
+        <button class="btn btn-primary full-span" type="submit">Save to Watchlist</button>
+      </form>
+    </section>
+
+    <!-- Movie Grid -->
+    <section id="movie-grid" class="movie-grid" aria-label="Movies list"></section>
+  </main>
+
+  <script>
+    (function () {
+      const WATCHED_KEY = "dailyHub.watchlist.watched.v1";
+      const CUSTOM_MOVIES_KEY = "dailyHub.watchlist.customMovies.v1";
+
+      const DEFAULT_MOVIES = [
+        { id: "m01", title: "Arrival", year: 2016, mood: "Sci-Fi", duration: 116, note: "Cerebral, emotional first-contact sci-fi with a stunning finale." },
+        { id: "m02", title: "Ex Machina", year: 2014, mood: "Sci-Fi", duration: 108, note: "Sleek, tense AI chamber thriller set in a minimalist mountain lab." },
+        { id: "m03", title: "Dune: Part Two", year: 2024, mood: "Sci-Fi", duration: 166, note: "Epic desert spectacle with thunderous sound design." },
+        { id: "m04", title: "Blade Runner 2049", year: 2017, mood: "Sci-Fi", duration: 164, note: "Atmospheric neon-noir mystery — pure visual immersion." },
+        { id: "m05", title: "Parasite", year: 2019, mood: "Thriller", duration: 132, note: "Razor-sharp Korean dark satire that shifts gears effortlessly." },
+        { id: "m06", title: "Knives Out", year: 2019, mood: "Thriller", duration: 130, note: "Cozy, witty whodunit packed with twists and great performances." },
+        { id: "m07", title: "Nightcrawler", year: 2014, mood: "Thriller", duration: 117, note: "Electric late-night LA neo-noir with a magnetic lead." },
+        { id: "m08", title: "Run Lola Run", year: 1998, mood: "Thriller", duration: 81, note: "High-adrenaline 80-minute sprint through Berlin." },
+        { id: "m09", title: "The Secret Life of Walter Mitty", year: 2013, mood: "Feel-Good", duration: 114, note: "Uplifting adventure about stepping out of autopilot." },
+        { id: "m10", title: "Chef", year: 2014, mood: "Feel-Good", duration: 114, note: "Zero-stress comfort movie with incredible food and soundtrack." },
+        { id: "m11", title: "Paddington 2", year: 2017, mood: "Feel-Good", duration: 103, note: "Pure joy, sharp humor, and effortless charm." },
+        { id: "m12", title: "My Neighbor Totoro", year: 1988, mood: "Feel-Good", duration: 86, note: "Gentle, restorative Studio Ghibli classic for an easy evening." },
+        { id: "m13", title: "Mad Max: Fury Road", year: 2015, mood: "Action", duration: 120, note: "Relentless two-hour practical-effects action masterpiece." },
+        { id: "m14", title: "John Wick", year: 2014, mood: "Action", duration: 101, note: "Crisp, stylized choreography that wastes zero minutes." },
+        { id: "m15", title: "Top Gun: Maverick", year: 2022, mood: "Action", duration: 130, note: "Crowd-pleasing cockpit intensity with real aerial stunt work." },
+        { id: "m16", title: "Whiplash", year: 2014, mood: "Drama", duration: 106, note: "Electrifying obsession drama with an unforgettable climax." },
+        { id: "m17", title: "Past Lives", year: 2023, mood: "Drama", duration: 106, note: "Quiet, deeply resonant story about timing and alternate paths." },
+        { id: "m18", title: "Palm Springs", year: 2020, mood: "Comedy", duration: 90, note: "Breezy, clever time-loop comedy — easy 90-minute watch." },
+        { id: "m19", title: "The Grand Budapest Hotel", year: 2014, mood: "Comedy", duration: 99, note: "Whimsical caper with immaculate symmetry and dry wit." },
+        { id: "m20", title: "Game Night", year: 2018, mood: "Comedy", duration: 100, note: "Surprisingly sharp, genuinely funny mystery-comedy." }
+      ];
+
+      const MOODS = ["All", "Sci-Fi", "Thriller", "Feel-Good", "Action", "Drama", "Comedy"];
+      const DURATIONS = [
+        { id: "all", label: "All Lengths" },
+        { id: "short", label: "Short (<100m)" },
+        { id: "medium", label: "Medium (100–130m)" },
+        { id: "long", label: "Long (>130m)" }
+      ];
+
+      let activeMood = "All";
+      let activeDuration = "all";
+      let hideWatched = false;
+      let pickedId = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      function loadWatched() {
+        try {
+          return JSON.parse(localStorage.getItem(WATCHED_KEY) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveWatched(map) {
+        localStorage.setItem(WATCHED_KEY, JSON.stringify(map));
+      }
+
+      function loadCustomMovies() {
+        try {
+          return JSON.parse(localStorage.getItem(CUSTOM_MOVIES_KEY) || "[]");
+        } catch {
+          return [];
+        }
+      }
+
+      function saveCustomMovies(list) {
+        localStorage.setItem(CUSTOM_MOVIES_KEY, JSON.stringify(list));
+      }
+
+      function getAllMovies() {
+        return [...loadCustomMovies(), ...DEFAULT_MOVIES];
+      }
+
+      function matchesDuration(duration) {
+        if (activeDuration === "short") return duration < 100;
+        if (activeDuration === "medium") return duration >= 100 && duration <= 130;
+        if (activeDuration === "long") return duration > 130;
+        return true;
+      }
+
+      function getFilteredMovies(includeWatched) {
+        const watched = loadWatched();
+        return getAllMovies().filter((m) => {
+          if (activeMood !== "All" && m.mood !== activeMood) return false;
+          if (!matchesDuration(m.duration)) return false;
+          if (!includeWatched && watched[m.id]) return false;
+          return true;
+        });
+      }
+
+      function formatDuration(mins) {
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        return h > 0 ? `${h}h ${m}m (${mins}m)` : `${mins}m`;
+      }
+
+      function toggleWatched(movieId) {
+        const watched = loadWatched();
+        watched[movieId] = !watched[movieId];
+        if (!watched[movieId]) delete watched[movieId];
+        saveWatched(watched);
+        if (pickedId === movieId && watched[movieId]) {
+          renderSpotlight(null);
+        }
+        render();
+      }
+
+      function renderSpotlight(movie) {
+        const box = $("spotlight");
+        if (!movie) {
+          pickedId = null;
+          box.classList.remove("visible");
+          return;
+        }
+        pickedId = movie.id;
+        box.classList.remove("visible");
+        void box.offsetWidth; // trigger pop animation
+        box.classList.add("visible");
+
+        $("spotlight-title").textContent = `${movie.title}${movie.year ? ` (${movie.year})` : ""}`;
+        $("spotlight-meta").innerHTML = `
+          <span class="badge badge-mood">${movie.mood}</span>
+          <span class="badge">⏱ ${formatDuration(movie.duration)}</span>
+        `;
+        $("spotlight-desc").textContent = movie.note || "Ready to press play.";
+      }
+
+      function pickRandom() {
+        const pool = getFilteredMovies(false);
+        if (pool.length === 0) {
+          const box = $("spotlight");
+          pickedId = null;
+          box.classList.add("visible");
+          $("spotlight-title").textContent = "No unwatched movies match these filters";
+          $("spotlight-meta").innerHTML = "";
+          $("spotlight-desc").textContent = "Try broadening your mood or duration filter, or add a new movie below.";
+          $("spotlight-watch-btn").style.display = "none";
+          return;
+        }
+        $("spotlight-watch-btn").style.display = "inline-flex";
+        let candidates = pool;
+        if (pool.length > 1 && pickedId) {
+          candidates = pool.filter((m) => m.id !== pickedId);
+        }
+        const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+        renderSpotlight(chosen);
+        renderMovies();
+      }
+
+      function renderChips() {
+        const moodBox = $("mood-chips");
+        moodBox.innerHTML = "";
+        MOODS.forEach((mood) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (mood === activeMood ? " active" : "");
+          btn.textContent = mood;
+          btn.addEventListener("click", () => {
+            activeMood = mood;
+            render();
+          });
+          moodBox.appendChild(btn);
+        });
+
+        const durBox = $("duration-chips");
+        durBox.innerHTML = "";
+        DURATIONS.forEach((d) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "chip" + (d.id === activeDuration ? " active" : "");
+          btn.textContent = d.label;
+          btn.addEventListener("click", () => {
+            activeDuration = d.id;
+            render();
+          });
+          durBox.appendChild(btn);
+        });
+      }
+
+      function renderMovies() {
+        const watched = loadWatched();
+        const all = getAllMovies();
+        const watchedCount = all.filter((m) => watched[m.id]).length;
+        const unwatchedCount = all.length - watchedCount;
+
+        const visible = getFilteredMovies(!hideWatched);
+        const matchingUnwatched = getFilteredMovies(false).length;
+        $("stats-line").textContent =
+          `${unwatchedCount} unwatched · ${watchedCount} watched · ${matchingUnwatched} matching filters`;
+
+        const grid = $("movie-grid");
+        grid.innerHTML = "";
+
+        if (visible.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          empty.style.gridColumn = "1 / -1";
+          empty.textContent = "No movies match your current filters.";
+          grid.appendChild(empty);
+          return;
+        }
+
+        visible.forEach((movie) => {
+          const isWatched = Boolean(watched[movie.id]);
+          const card = document.createElement("article");
+          card.className =
+            "movie-card" +
+            (isWatched ? " is-watched" : "") +
+            (movie.id === pickedId ? " is-picked" : "");
+
+          card.innerHTML = `
+            <div class="movie-head">
+              <h3 class="movie-title"></h3>
+              <span class="badge">${movie.year || "Film"}</span>
+            </div>
+            <div class="movie-badges">
+              <span class="badge badge-mood">${movie.mood}</span>
+              <span class="badge">⏱ ${formatDuration(movie.duration)}</span>
+            </div>
+            <p class="movie-note"></p>
+            <div class="movie-actions">
+              <button type="button" class="watch-toggle ${isWatched ? "watched" : ""}">
+                ${isWatched ? "✓ Watched" : "○ Mark Watched"}
+              </button>
+            </div>
+          `;
+
+          card.querySelector(".movie-title").textContent = movie.title;
+          card.querySelector(".movie-note").textContent = movie.note || "Added to personal watchlist.";
+          card.querySelector(".watch-toggle").addEventListener("click", () => toggleWatched(movie.id));
+          grid.appendChild(card);
+        });
+      }
+
+      function render() {
+        renderChips();
+        renderMovies();
+      }
+
+      $("random-btn").addEventListener("click", pickRandom);
+      $("spotlight-again-btn").addEventListener("click", pickRandom);
+      $("spotlight-watch-btn").addEventListener("click", () => {
+        if (pickedId) toggleWatched(pickedId);
+      });
+
+      $("hide-watched-toggle").addEventListener("change", (e) => {
+        hideWatched = e.target.checked;
+        renderMovies();
+      });
+
+      $("toggle-add-btn").addEventListener("click", () => {
+        const form = $("add-movie-form");
+        const isOpen = form.classList.toggle("open");
+        $("toggle-add-btn").textContent = isOpen ? "✕ Close" : "+ Add Movie";
+      });
+
+      $("add-movie-form").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const title = $("new-title").value.trim();
+        const mood = $("new-mood").value;
+        const duration = parseInt($("new-duration").value, 10);
+        const year = parseInt($("new-year").value, 10) || new Date().getFullYear();
+        const note = $("new-note").value.trim();
+
+        if (!title || Number.isNaN(duration)) return;
+
+        const custom = loadCustomMovies();
+        custom.unshift({
+          id: "c_" + Date.now(),
+          title,
+          mood,
+          duration,
+          year,
+          note
+        });
+        saveCustomMovies(custom);
+
+        e.target.reset();
+        $("add-movie-form").classList.remove("open");
+        $("toggle-add-btn").textContent = "+ Add Movie";
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

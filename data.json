@@ -1,0 +1,114 @@
+{
+  "updated_at": "2026-12-27T19:32:26+07:00",
+  "date_iso": "2026-12-27",
+  "date_label": "Sun, 27 Dec 2026",
+  "location": {
+    "name": "Bang Phli, Samut Prakan",
+    "lat": 13.608,
+    "lon": 100.713,
+    "timezone": "Asia/Bangkok"
+  },
+  "running": {
+    "can_run": true,
+    "status_label": "GOOD TO RUN",
+    "reason": "Clear morning window: rain 0% and PM 2.5 12.9 µg/m³.",
+    "window_label": "05:00 – 07:00",
+    "rain_probability_pct": 0,
+    "pm25": 12.9,
+    "pm25_category": "Good",
+    "temperature_c": 20.8,
+    "wake_time": "05:00",
+    "thresholds": {
+      "max_rain_pct": 40,
+      "max_pm25": 50.0
+    },
+    "training_plan": {
+      "title": "Long Easy Run",
+      "detail": "10–12 km @ Zone 2 conversational pace · Hydrate every 20 min"
+    },
+    "hourly_window": [
+      {
+        "time": "05:00",
+        "rain_probability_pct": 0,
+        "pm25": 11.6,
+        "temperature_c": 21.2
+      },
+      {
+        "time": "06:00",
+        "rain_probability_pct": 0,
+        "pm25": 12.9,
+        "temperature_c": 20.7
+      },
+      {
+        "time": "07:00",
+        "rain_probability_pct": 0,
+        "pm25": 10.7,
+        "temperature_c": 20.5
+      }
+    ]
+  },
+  "sleep_caffeine": {
+    "wake_time": "05:00",
+    "fall_asleep_buffer_min": 15,
+    "recommended_bedtime": "21:15",
+    "bedtime_options": [
+      {
+        "cycles": 6,
+        "hours": 9.0,
+        "bedtime": "19:45",
+        "label": "Optimal Recovery",
+        "recommended": false
+      },
+      {
+        "cycles": 5,
+        "hours": 7.5,
+        "bedtime": "21:15",
+        "label": "Recommended",
+        "recommended": true
+      },
+      {
+        "cycles": 4,
+        "hours": 6.0,
+        "bedtime": "22:45",
+        "label": "Latest / Max",
+        "recommended": false
+      }
+    ],
+    "caffeine_cutoff": {
+      "ideal_10h": "11:15",
+      "latest_8h": "13:15",
+      "window_label": "11:15 – 13:15"
+    }
+  },
+  "commute": {
+    "origin_label": "Bang Phli",
+    "destination_label": "Asok / Central Bangkok",
+    "target_arrival": "09:00",
+    "toll_minutes": 42,
+    "no_toll_minutes": 65,
+    "time_saved_minutes": 23,
+    "recommended_route": "toll",
+    "recommended_label": "Take Expressway (Toll)",
+    "leave_by": "08:08",
+    "buffer_minutes": 10,
+    "google_maps_url": "https://www.google.com/maps/dir/?api=1&origin=13.608%2C100.713&destination=13.7367%2C100.5603&travelmode=driving",
+    "source": "default_estimate"
+  },
+  "priorities": [
+    {
+      "id": "p1",
+      "text": "Complete top deep-work block before noon",
+      "tag": "Focus"
+    },
+    {
+      "id": "p2",
+      "text": "Clear urgent messages and align daily milestones",
+      "tag": "Work"
+    },
+    {
+      "id": "p3",
+      "text": "Mobility stretch, hydrate 2.5L & wind down on time",
+      "tag": "Health"
+    }
+  ]
+}
