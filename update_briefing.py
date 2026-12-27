@@ -64,30 +64,37 @@ DATA_FILE = Path(__file__).resolve().parent / "data.json"
 
 TRAINING_SCHEDULE: dict[int, dict[str, str]] = {
     0: {
-        "title": "Easy Aerobic Run",
-        "detail": "6 km @ Zone 2 conversational pace · 5 min dynamic warm-up",
+        "weekday": "Monday",
+        "title": "Easy Run / Recovery",
+        "detail": "30–40 min easy aerobic pace · Shake out legs & light mobility",
     },
     1: {
+        "weekday": "Tuesday",
         "title": "Speed Intervals",
         "detail": "2 km warm-up · 6×400m @ 5K pace (90s jog) · 1.5 km cool-down",
     },
     2: {
+        "weekday": "Wednesday",
         "title": "Recovery Jog + Core",
         "detail": "5 km very easy shakeout · 15 min core & hip mobility",
     },
     3: {
+        "weekday": "Thursday",
         "title": "Tempo Run",
         "detail": "2 km warm-up · 4 km @ threshold pace · 1.5 km cool-down",
     },
     4: {
+        "weekday": "Friday",
         "title": "Active Rest / Mobility",
         "detail": "Light 30 min brisk walk or indoor foam rolling & stretching",
     },
     5: {
+        "weekday": "Saturday",
         "title": "Progression Run",
         "detail": "8 km starting easy and finishing final 2 km steady",
     },
     6: {
+        "weekday": "Sunday",
         "title": "Long Easy Run",
         "detail": "10–12 km @ Zone 2 conversational pace · Hydrate every 20 min",
     },
@@ -335,11 +342,13 @@ HTTP = _create_http_session()
 
 
 # ---------------------------------------------------------------------------
-# Open-Meteo Weather & Air Quality
+# Open-Meteo Weather & Air Quality (Today + Tomorrow)
 # ---------------------------------------------------------------------------
-def fetch_open_meteo_running(now_ict: datetime) -> dict[str, Any]:
-    today_iso = now_ict.strftime("%Y-%m-%d")
-
+def fetch_open_meteo_maps() -> tuple[
+    dict[str, tuple[int | None, float | None]],
+    dict[str, float | None],
+    dict[str, float],
+]:
     weather_resp = HTTP.get(
         "https://api.open-meteo.com/v1/forecast",
         params={
@@ -385,28 +394,45 @@ def fetch_open_meteo_running(now_ict: datetime) -> dict[str, Any]:
         )
 
     aq_map: dict[str, float | None] = {}
-    fallback_pm25: float | None = None
+    aq_fallback_by_day: dict[str, float] = {}
     for idx, ts in enumerate(aq_times):
         val = aq_pm25[idx] if idx < len(aq_pm25) else None
         if val is not None:
             rounded = round(float(val), 1)
             aq_map[ts] = rounded
-            if fallback_pm25 is None and ts.startswith(today_iso):
-                fallback_pm25 = rounded
+            day_key = ts[:10]
+            if day_key not in aq_fallback_by_day:
+                aq_fallback_by_day[day_key] = rounded
         else:
             aq_map[ts] = None
 
-    hourly_window: list[dict[str, Any]] = []
+    return weather_map, aq_map, aq_fallback_by_day
+
+
+def build_day_briefing(
+    target_dt: datetime,
+    weather_map: dict[str, tuple[int | None, float | None]],
+    aq_map: dict[str, float | None],
+    aq_fallback_by_day: dict[str, float],
+    base_commute: dict[str, Any],
+) -> dict[str, Any]:
+    date_iso = target_dt.strftime("%Y-%m-%d")
+    date_label = target_dt.strftime("%a, %d %b %Y")
+    day_fallback_pm25 = aq_fallback_by_day.get(date_iso)
+    if day_fallback_pm25 is None and aq_fallback_by_day:
+        day_fallback_pm25 = next(iter(aq_fallback_by_day.values()))
+
+    weather_hourly: list[dict[str, Any]] = []
     rain_samples: list[int] = []
     pm25_samples: list[float] = []
     temp_samples: list[float] = []
 
     for hhmm in MORNING_HOURS:
-        key = f"{today_iso}T{hhmm}"
+        key = f"{date_iso}T{hhmm}"
         rain_v, temp_v = weather_map.get(key, (None, None))
         pm_v = aq_map.get(key)
         if pm_v is None:
-            pm_v = fallback_pm25
+            pm_v = day_fallback_pm25
 
         if rain_v is not None:
             rain_samples.append(rain_v)
@@ -415,7 +441,7 @@ def fetch_open_meteo_running(now_ict: datetime) -> dict[str, Any]:
         if temp_v is not None:
             temp_samples.append(temp_v)
 
-        hourly_window.append(
+        weather_hourly.append(
             {
                 "time": hhmm,
                 "rain_probability_pct": rain_v if rain_v is not None else 0,
@@ -448,14 +474,21 @@ def fetch_open_meteo_running(now_ict: datetime) -> dict[str, Any]:
             blockers.append(f"elevated PM 2.5 ({max_pm25:.1f} µg/m³)")
         reason = "Indoor / rest day recommended due to " + " and ".join(blockers) + "."
 
-    training_plan = TRAINING_SCHEDULE[now_ict.weekday()]
-    if not can_run:
+    base_plan = TRAINING_SCHEDULE[target_dt.weekday()]
+    if can_run:
         training_plan = {
-            "title": f"Indoor Swap ({training_plan['title']})",
+            "weekday": base_plan["weekday"],
+            "title": base_plan["title"],
+            "detail": base_plan["detail"],
+        }
+    else:
+        training_plan = {
+            "weekday": base_plan["weekday"],
+            "title": f"Indoor Swap ({base_plan['title']})",
             "detail": "Treadmill, indoor cycling, or 25 min core & mobility instead of outdoor run",
         }
 
-    return {
+    alarm = {
         "can_run": can_run,
         "status_label": status_label,
         "reason": reason,
@@ -469,8 +502,22 @@ def fetch_open_meteo_running(now_ict: datetime) -> dict[str, Any]:
             "max_rain_pct": MAX_RAIN_PROB_PCT,
             "max_pm25": MAX_PM25,
         },
+    }
+
+    day_commute = {
+        **base_commute,
+        "date_label": date_label,
+        "is_weekend": target_dt.weekday() >= 5,
+    }
+
+    return {
+        "date_iso": date_iso,
+        "date_label": date_label,
+        "alarm": alarm,
+        "weather_hourly": weather_hourly,
         "training_plan": training_plan,
-        "hourly_window": hourly_window,
+        "sleep_caffeine": build_sleep_caffeine(wake_time),
+        "commute": day_commute,
     }
 
 
@@ -626,23 +673,30 @@ def send_telegram_summary(data: dict[str, Any]) -> None:
         print("[telegram] Skipped (TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID not set).")
         return
 
-    run = data["running"]
-    sleep = data["sleep_caffeine"]
-    commute = data["commute"]
+    today_day = data["today"]
+    tomorrow_day = data["tomorrow"]
+    run = today_day["alarm"]
+    plan = today_day["training_plan"]
+    sleep = today_day["sleep_caffeine"]
+    commute = today_day["commute"]
 
     run_icon = "🏃‍♂️" if run["can_run"] else "🛌"
+    tmr_run = tomorrow_day["alarm"]
     bed_lines = " | ".join(
         f"{opt['cycles']}c: <b>{opt['bedtime']}</b>"
         for opt in sleep["bedtime_options"]
     )
 
     message = (
-        f"<b>☀️ Daily Hub — {html.escape(data['date_label'])}</b>\n"
+        f"<b>☀️ Daily Hub — {html.escape(today_day['date_label'])}</b>\n"
         f"📍 {html.escape(data['location']['name'])}\n\n"
         f"{run_icon} <b>Running Alarm: {html.escape(run['status_label'])}</b>\n"
         f"• Wake: <b>{run['wake_time']}</b> · Rain: <b>{run['rain_probability_pct']}%</b> · "
         f"PM2.5: <b>{run['pm25']}</b> ({html.escape(run['pm25_category'])})\n"
-        f"• Plan: {html.escape(run['training_plan']['title'])}\n\n"
+        f"• Plan: {html.escape(plan['title'])}\n\n"
+        f"📅 <b>Tomorrow ({html.escape(tomorrow_day['date_label'])})</b>\n"
+        f"• Wake: <b>{tmr_run['wake_time']}</b> · Rain: <b>{tmr_run['rain_probability_pct']}%</b> · "
+        f"PM2.5: <b>{tmr_run['pm25']}</b> · {html.escape(tomorrow_day['training_plan']['title'])}\n\n"
         f"😴 <b>Sleep &amp; Caffeine</b>\n"
         f"• Bedtime: {bed_lines}\n"
         f"• ☕ Cutoff: <b>{sleep['caffeine_cutoff']['window_label']}</b>\n\n"
@@ -672,28 +726,35 @@ def send_telegram_summary(data: dict[str, Any]) -> None:
 # ---------------------------------------------------------------------------
 def main() -> None:
     now_ict = datetime.now(ICT)
+    tomorrow_ict = now_ict + timedelta(days=1)
     print(f"[daily-hub] Updating briefing for {now_ict.strftime('%Y-%m-%d %H:%M ICT')}...")
 
-    running = fetch_open_meteo_running(now_ict)
-    sleep_caffeine = build_sleep_caffeine(running["wake_time"])
-    commute = build_commute()
+    weather_map, aq_map, aq_fallback_by_day = fetch_open_meteo_maps()
+    base_commute = build_commute()
+
+    today_data = build_day_briefing(
+        now_ict, weather_map, aq_map, aq_fallback_by_day, base_commute
+    )
+    tomorrow_data = build_day_briefing(
+        tomorrow_ict, weather_map, aq_map, aq_fallback_by_day, base_commute
+    )
+
     priorities = load_existing_priorities()
     vitamins = fetch_vitamins()
     price_tracker = fetch_price_tracker()
 
     payload = {
         "updated_at": now_ict.isoformat(timespec="seconds"),
-        "date_iso": now_ict.strftime("%Y-%m-%d"),
-        "date_label": now_ict.strftime("%a, %d %b %Y"),
+        "date_iso": today_data["date_iso"],
+        "date_label": today_data["date_label"],
         "location": {
             "name": LOCATION_NAME,
             "lat": LAT,
             "lon": LON,
             "timezone": TIMEZONE_NAME,
         },
-        "running": running,
-        "sleep_caffeine": sleep_caffeine,
-        "commute": commute,
+        "today": today_data,
+        "tomorrow": tomorrow_data,
         "priorities": priorities,
         "vitamins": vitamins,
         "price_tracker": price_tracker,
@@ -704,9 +765,11 @@ def main() -> None:
         encoding="utf-8",
     )
     print(
-        f"[daily-hub] Wrote {DATA_FILE.name}: wake={running['wake_time']}, "
-        f"rain={running['rain_probability_pct']}%, pm25={running['pm25']}, "
-        f"commute={commute['toll_minutes']}m/{commute['no_toll_minutes']}m ({commute['source']})"
+        f"[daily-hub] Wrote {DATA_FILE.name}: "
+        f"today({today_data['date_label']}) wake={today_data['alarm']['wake_time']} "
+        f"rain={today_data['alarm']['rain_probability_pct']}% pm25={today_data['alarm']['pm25']} | "
+        f"tomorrow({tomorrow_data['date_label']}) wake={tomorrow_data['alarm']['wake_time']} "
+        f"rain={tomorrow_data['alarm']['rain_probability_pct']}% pm25={tomorrow_data['alarm']['pm25']}"
     )
 
     try:

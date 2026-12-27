@@ -57,6 +57,178 @@
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       line-height: 1.45;
       -webkit-font-smoothing: antialiased;
+      scroll-behavior: smooth;
+    }
+
+    /* App Shell & Left Sidebar */
+    .shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.68);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+    }
+
+    body.drawer-open .sidebar-backdrop {
+      display: block;
+    }
+
+    .sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 248px;
+      background: rgba(14, 20, 34, 0.96);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
+      padding: calc(16px + env(safe-area-inset-top)) 12px calc(20px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 50;
+      transform: translateX(-100%);
+      transition: transform 0.22s ease, width 0.2s ease;
+      overflow-y: auto;
+    }
+
+    body.drawer-open .sidebar {
+      transform: translateX(0);
+    }
+
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+    }
+
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      text-decoration: none;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .sidebar-brand-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.22), rgba(129, 140, 248, 0.22));
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn,
+    .sidebar-close-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .sidebar-collapse-btn:hover,
+    .sidebar-close-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .sidebar-collapse-btn {
+      display: none;
+    }
+
+    .nav-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-section-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      padding: 0 10px 4px;
+      white-space: nowrap;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.87rem;
+      font-weight: 600;
+      font-family: inherit;
+      text-decoration: none;
+      text-align: left;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .nav-item:hover {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.2), rgba(99, 102, 241, 0.18));
+      border-color: rgba(56, 189, 248, 0.35);
+      color: #ffffff;
+    }
+
+    .nav-icon {
+      width: 22px;
+      text-align: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+    }
+
+    .nav-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .main-wrap {
+      flex: 1;
+      min-width: 0;
     }
 
     .app {
@@ -65,19 +237,70 @@
       padding: calc(16px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
     }
 
+    /* Desktop / Tablet Landscape (iPad mini 6 landscape & up): sticky collapsible left sidebar */
+    @media (min-width: 840px) {
+      .sidebar {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        width: 220px;
+        transform: none;
+        flex-shrink: 0;
+      }
+
+      .sidebar-backdrop,
+      .sidebar-close-btn,
+      .menu-btn {
+        display: none !important;
+      }
+
+      .sidebar-collapse-btn {
+        display: grid;
+      }
+
+      body.sidebar-collapsed .sidebar {
+        width: 68px;
+        padding-left: 10px;
+        padding-right: 10px;
+      }
+
+      body.sidebar-collapsed .sidebar-brand-text,
+      body.sidebar-collapsed .nav-section-label,
+      body.sidebar-collapsed .nav-label {
+        display: none;
+      }
+
+      body.sidebar-collapsed .sidebar-head {
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      body.sidebar-collapsed .nav-item {
+        justify-content: center;
+        padding: 8px 0;
+      }
+    }
+
     /* Header */
     .topbar {
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 14px;
       flex-wrap: wrap;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      min-width: 0;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: clamp(1.35rem, 4vw, 1.75rem);
+      font-size: clamp(1.3rem, 4vw, 1.7rem);
       font-weight: 700;
       letter-spacing: -0.02em;
       display: flex;
@@ -87,12 +310,102 @@
 
     .brand-meta {
       margin-top: 4px;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       color: var(--text-muted);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       gap: 8px;
+    }
+
+    /* Today / Tomorrow Toggle Bar */
+    .day-switcher-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .day-tabs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .day-tab {
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-muted);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 1px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+      text-align: left;
+    }
+
+    .day-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .day-tab.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.24), rgba(99, 102, 241, 0.22));
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #ffffff;
+    }
+
+    .day-tab-title {
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    .day-tab-date {
+      font-size: 0.73rem;
+      color: var(--text-muted);
+    }
+
+    .day-tab.active .day-tab-date {
+      color: #bae6fd;
+    }
+
+    .day-hint {
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+
+    .date-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      background: rgba(56, 189, 248, 0.11);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      width: fit-content;
+    }
+
+    .training-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     .dot-sep {
@@ -897,24 +1210,94 @@
   </style>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <div class="brand">
-        <h1 id="greeting">☀️ Morning Briefing</h1>
-        <div class="brand-meta">
-          <span id="date-label">Loading date…</span>
-          <span class="dot-sep"></span>
-          <span id="location-label">Bang Phli, Samut Prakan</span>
-          <span class="dot-sep"></span>
-          <span id="updated-label">Syncing…</span>
+  <div class="shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-head">
+        <a class="sidebar-brand" href="./index.html">
+          <span class="sidebar-brand-icon">☀️</span>
+          <span class="sidebar-brand-text">Daily Hub</span>
+        </a>
+        <button id="sidebar-collapse-btn" class="sidebar-collapse-btn" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">«</button>
+        <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" title="Close menu" aria-label="Close menu">✕</button>
+      </div>
+
+      <nav class="nav-section" aria-label="Pages and sections">
+        <div class="nav-section-label">Go to</div>
+        <a class="nav-item active" href="#top" data-nav="briefing" title="Morning Briefing">
+          <span class="nav-icon">☀️</span>
+          <span class="nav-label">Morning Briefing</span>
+        </a>
+        <a class="nav-item" href="./watchlist.html" title="Movie Watchlist">
+          <span class="nav-icon">🎬</span>
+          <span class="nav-label">Watchlist</span>
+        </a>
+        <a class="nav-item" href="#card-vitamins" data-nav="vitamins" title="Vitamins & Supplements">
+          <span class="nav-icon">💊</span>
+          <span class="nav-label">Vitamins</span>
+        </a>
+        <a class="nav-item" href="#card-price-tracker" data-nav="price" title="Price Tracker">
+          <span class="nav-icon">🏷️</span>
+          <span class="nav-label">Price Tracker</span>
+        </a>
+      </nav>
+
+      <div class="nav-section" aria-label="Briefing day switcher">
+        <div class="nav-section-label">Briefing Day</div>
+        <button id="side-day-today" class="nav-item" type="button" data-day="today" title="Today">
+          <span class="nav-icon">📅</span>
+          <span class="nav-label">Today</span>
+        </button>
+        <button id="side-day-tomorrow" class="nav-item" type="button" data-day="tomorrow" title="Tomorrow">
+          <span class="nav-icon">🗓️</span>
+          <span class="nav-label">Tomorrow</span>
+        </button>
+      </div>
+
+      <div class="sidebar-footer nav-section" aria-label="External quick links">
+        <div class="nav-section-label">Quick Sheets</div>
+        <a class="nav-item" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer" title="Open Google Sheet">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Google Sheet ↗</span>
+        </a>
+      </div>
+    </aside>
+
+    <div class="main-wrap" id="top">
+      <main class="app">
+        <header class="topbar">
+          <div class="topbar-left">
+            <button id="menu-btn" class="btn btn-icon menu-btn" type="button" aria-label="Open navigation menu" aria-expanded="false">☰</button>
+            <div class="brand">
+              <h1 id="greeting">☀️ Morning Briefing</h1>
+              <div class="brand-meta">
+                <span id="date-label">Loading date…</span>
+                <span class="dot-sep"></span>
+                <span id="location-label">Bang Phli, Samut Prakan</span>
+                <span class="dot-sep"></span>
+                <span id="updated-label">Syncing…</span>
+              </div>
+            </div>
+          </div>
+          <div class="topbar-actions">
+            <button id="refresh-btn" class="btn btn-icon" type="button" title="Refresh briefing" aria-label="Refresh briefing">↻</button>
+          </div>
+        </header>
+
+        <div class="day-switcher-wrap">
+          <div class="day-tabs" id="day-tabs" role="tablist" aria-label="Select briefing day">
+            <button id="tab-today" class="day-tab" type="button" role="tab" aria-selected="true" data-day="today">
+              <span class="day-tab-title">Today</span>
+              <span id="tab-today-date" class="day-tab-date">—</span>
+            </button>
+            <button id="tab-tomorrow" class="day-tab" type="button" role="tab" aria-selected="false" data-day="tomorrow">
+              <span class="day-tab-title">Tomorrow</span>
+              <span id="tab-tomorrow-date" class="day-tab-date">—</span>
+            </button>
+          </div>
+          <div id="day-hint" class="day-hint"></div>
         </div>
-      </div>
-      <div class="topbar-actions">
-        <button id="refresh-btn" class="btn btn-icon" type="button" title="Refresh briefing" aria-label="Refresh briefing">↻</button>
-        <a class="btn btn-primary" href="./watchlist.html">🎬 Watchlist</a>
-        <a class="btn" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer">🏷️ Price Tracker</a>
-      </div>
-    </header>
 
     <div id="error-banner" class="error-banner" role="alert"></div>
 
@@ -928,6 +1311,8 @@
           </div>
           <span id="run-status-pill" class="pill pill-muted">Loading</span>
         </div>
+
+        <div id="run-date-badge" class="date-badge">📅 —</div>
 
         <div id="wake-banner" class="wake-banner">
           <div>
@@ -958,7 +1343,10 @@
         <div id="hourly-strip" class="hourly-strip" aria-label="Hourly morning breakdown"></div>
 
         <div class="training-box">
-          <div class="kicker">Today's Training Plan</div>
+          <div class="training-head">
+            <div class="kicker">Training Plan</div>
+            <span id="plan-date-badge" class="date-badge">📅 —</span>
+          </div>
           <div id="plan-title" class="plan-title">—</div>
           <div id="plan-detail" class="plan-detail">—</div>
         </div>
@@ -976,6 +1364,8 @@
             <button type="button" id="wake-btn-07" data-wake="07:00">07:00</button>
           </div>
         </div>
+
+        <div id="sleep-date-badge" class="date-badge">🌙 For wake on —</div>
 
         <div class="sleep-list" id="sleep-list"></div>
 
@@ -1002,8 +1392,11 @@
           <span id="commute-source-pill" class="pill pill-muted">—</span>
         </div>
 
-        <div style="font-size: 0.85rem; color: var(--text-muted);" id="commute-route-label">
-          Bang Phli → Central Bangkok
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+          <div style="font-size: 0.85rem; color: var(--text-muted);" id="commute-route-label">
+            Bang Phli → Central Bangkok
+          </div>
+          <span id="commute-date-badge" class="date-badge">📅 —</span>
         </div>
 
         <div class="route-compare">
@@ -1098,16 +1491,21 @@
     <footer class="footer">
       Daily Hub · Serverless GitHub Pages Dashboard · Open-Meteo &amp; Local Storage
     </footer>
-  </main>
+      </main>
+    </div>
+  </div>
 
   <script>
     (function () {
       const STORAGE_PREFIX = "dailyHub.priorities.v1.";
       const VITAMINS_STORAGE_PREFIX = "dailyHub.vitamins.v1.";
       const CUSTOM_TEXT_KEY = "dailyHub.priorities.customTexts.v1";
+      const SIDEBAR_COLLAPSED_KEY = "dailyHub.sidebarCollapsed.v1";
       const PRICE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit";
 
       let briefingData = null;
+      let selectedDayKey = new Date().getHours() >= 18 ? "tomorrow" : "today";
+      let autoSelectedEvening = new Date().getHours() >= 18;
       let activeWakePreview = "05:00";
       let isEditingPriorities = false;
 
@@ -1170,8 +1568,53 @@
         return "var(--danger)";
       }
 
-      function renderRunning(data) {
-        const run = data.running;
+      function getSelectedDayData() {
+        if (!briefingData) return null;
+        if (briefingData[selectedDayKey]) return briefingData[selectedDayKey];
+        if (briefingData.today) return briefingData.today;
+        // Fallback for legacy single-day schema
+        return {
+          date_iso: briefingData.date_iso,
+          date_label: briefingData.date_label,
+          alarm: briefingData.running,
+          weather_hourly: briefingData.running?.hourly_window || [],
+          training_plan: briefingData.running?.training_plan || {},
+          sleep_caffeine: briefingData.sleep_caffeine,
+          commute: briefingData.commute
+        };
+      }
+
+      function renderDaySwitcher() {
+        const todayLabel = briefingData?.today?.date_label || briefingData?.date_label || "Today";
+        const tomorrowLabel = briefingData?.tomorrow?.date_label || "Tomorrow";
+
+        $("tab-today-date").textContent = todayLabel;
+        $("tab-tomorrow-date").textContent = tomorrowLabel;
+
+        const isToday = selectedDayKey === "today";
+        $("tab-today").classList.toggle("active", isToday);
+        $("tab-today").setAttribute("aria-selected", String(isToday));
+        $("tab-tomorrow").classList.toggle("active", !isToday);
+        $("tab-tomorrow").setAttribute("aria-selected", String(!isToday));
+
+        $("side-day-today").classList.toggle("active", isToday);
+        $("side-day-tomorrow").classList.toggle("active", !isToday);
+
+        const hintEl = $("day-hint");
+        if (autoSelectedEvening && selectedDayKey === "tomorrow") {
+          hintEl.textContent = "Auto-showing Tomorrow (after 18:00)";
+        } else {
+          hintEl.textContent = `Showing ${isToday ? "Today" : "Tomorrow"} · ${isToday ? todayLabel : tomorrowLabel}`;
+        }
+      }
+
+      function renderRunning(dayData) {
+        const run = dayData.alarm;
+        const dateLabel = dayData.date_label || briefingData?.date_label || "Today";
+        const dayPrefix = selectedDayKey === "tomorrow" ? "Tomorrow · " : "Today · ";
+
+        $("run-date-badge").textContent = `📅 ${dayPrefix}${dateLabel}`;
+
         const pill = $("run-status-pill");
         pill.textContent = run.status_label || (run.can_run ? "GOOD TO RUN" : "SKIP RUN");
         pill.className = "pill " + (run.can_run ? "pill-good" : "pill-warn");
@@ -1192,7 +1635,7 @@
 
         const strip = $("hourly-strip");
         strip.innerHTML = "";
-        (run.hourly_window || []).forEach((h) => {
+        (dayData.weather_hourly || []).forEach((h) => {
           const el = document.createElement("div");
           el.className = "hour-chip";
           el.innerHTML = `
@@ -1202,19 +1645,24 @@
           strip.appendChild(el);
         });
 
-        $("plan-title").textContent = run.training_plan?.title || "Flexible Session";
-        $("plan-detail").textContent = run.training_plan?.detail || "";
+        $("plan-date-badge").textContent = `📅 ${dateLabel}`;
+        $("plan-title").textContent = dayData.training_plan?.title || "Flexible Session";
+        $("plan-detail").textContent = dayData.training_plan?.detail || "";
       }
 
-      function renderSleep(wakeTime) {
+      function renderSleep(wakeTime, dayData) {
+        const activeDay = dayData || getSelectedDayData();
         activeWakePreview = wakeTime;
-        const bufferMin = briefingData?.sleep_caffeine?.fall_asleep_buffer_min ?? 15;
+        const bufferMin = activeDay?.sleep_caffeine?.fall_asleep_buffer_min ?? 15;
         const calc =
-          briefingData?.sleep_caffeine && briefingData.sleep_caffeine.wake_time === wakeTime
-            ? briefingData.sleep_caffeine
+          activeDay?.sleep_caffeine && activeDay.sleep_caffeine.wake_time === wakeTime
+            ? activeDay.sleep_caffeine
             : computeSleepWindow(wakeTime, bufferMin);
 
-        const recWake = briefingData?.running?.wake_time || "05:00";
+        const recWake = activeDay?.alarm?.wake_time || "05:00";
+        const dateLabel = activeDay?.date_label || briefingData?.date_label || "";
+        $("sleep-date-badge").textContent = `🌙 For ${wakeTime} wake on ${dateLabel}`;
+
         ["05:00", "07:00"].forEach((wt) => {
           const btn = wt === "05:00" ? $("wake-btn-05") : $("wake-btn-07");
           btn.classList.toggle("active", wt === wakeTime);
@@ -1240,11 +1688,14 @@
         $("caffeine-sub").textContent =
           `Ideal by ${calc.caffeine_cutoff.ideal_10h} (10h) · Hard stop ${calc.caffeine_cutoff.latest_8h} (8h) for ${calc.recommended_bedtime} bed`;
         $("sleep-note").textContent =
-          `Wake target ${wakeTime} · Includes ${bufferMin} min fall-asleep buffer (90 min/cycle).`;
+          `Wake target ${wakeTime} (${dateLabel}) · Includes ${bufferMin} min fall-asleep buffer (90 min/cycle).`;
       }
 
-      function renderCommute(data) {
-        const c = data.commute;
+      function renderCommute(dayData) {
+        const c = dayData.commute;
+        const dateLabel = c.date_label || dayData.date_label || "";
+        $("commute-date-badge").textContent = `📅 ${dateLabel}`;
+
         const srcPill = $("commute-source-pill");
         if (c.source === "google_routes_api") {
           srcPill.textContent = "Live Traffic";
@@ -1269,6 +1720,15 @@
         $("leave-by").textContent = c.leave_by;
         $("commute-advice").textContent = `${c.recommended_label} · Arrive by ${c.target_arrival}`;
         $("maps-link").href = c.google_maps_url || "https://www.google.com/maps";
+      }
+
+      function renderSelectedDay() {
+        const dayData = getSelectedDayData();
+        if (!dayData) return;
+        renderDaySwitcher();
+        renderRunning(dayData);
+        renderSleep(dayData.alarm?.wake_time || "05:00", dayData);
+        renderCommute(dayData);
       }
 
       function getDateKey() {
@@ -1731,9 +2191,10 @@
           $("location-label").textContent = briefingData.location?.name || "Bang Phli, Samut Prakan";
           $("updated-label").textContent = formatUpdated(briefingData.updated_at);
 
-          renderRunning(briefingData);
-          renderSleep(briefingData.running?.wake_time || "05:00");
-          renderCommute(briefingData);
+          if (!briefingData[selectedDayKey] && briefingData.today) {
+            selectedDayKey = "today";
+          }
+          renderSelectedDay();
           renderPriorities();
           renderVitamins(briefingData);
           renderPriceTracker(briefingData);
@@ -1743,6 +2204,56 @@
             `Unable to load ./data.json (${err.message}). If opening locally, serve via HTTP (e.g. "python -m http.server") or GitHub Pages.`;
         }
       }
+
+      // Sidebar drawer & collapse controls
+      function setDrawer(open) {
+        document.body.classList.toggle("drawer-open", open);
+        $("menu-btn").setAttribute("aria-expanded", String(open));
+      }
+
+      function applySidebarCollapse(collapsed) {
+        document.body.classList.toggle("sidebar-collapsed", collapsed);
+        $("sidebar-collapse-btn").textContent = collapsed ? "»" : "«";
+        $("sidebar-collapse-btn").title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+      }
+
+      applySidebarCollapse(localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === "1");
+
+      $("menu-btn").addEventListener("click", () => setDrawer(!document.body.classList.contains("drawer-open")));
+      $("sidebar-close-btn").addEventListener("click", () => setDrawer(false));
+      $("sidebar-backdrop").addEventListener("click", () => setDrawer(false));
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") setDrawer(false);
+      });
+
+      $("sidebar-collapse-btn").addEventListener("click", () => {
+        const next = !document.body.classList.contains("sidebar-collapsed");
+        localStorage.setItem(SIDEBAR_COLLAPSED_KEY, next ? "1" : "0");
+        applySidebarCollapse(next);
+      });
+
+      document.querySelectorAll(".sidebar a.nav-item").forEach((link) => {
+        link.addEventListener("click", () => {
+          setDrawer(false);
+          const navTarget = link.dataset.nav;
+          if (navTarget) {
+            document.querySelectorAll(".sidebar a.nav-item[data-nav]").forEach((el) => {
+              el.classList.toggle("active", el === link);
+            });
+          }
+        });
+      });
+
+      function switchDay(dayKey) {
+        selectedDayKey = dayKey;
+        autoSelectedEvening = false;
+        renderSelectedDay();
+        setDrawer(false);
+      }
+
+      ["tab-today", "tab-tomorrow", "side-day-today", "side-day-tomorrow"].forEach((id) => {
+        $(id).addEventListener("click", () => switchDay($(id).dataset.day));
+      });
 
       // Event wiring
       $("refresh-btn").addEventListener("click", loadBriefing);
