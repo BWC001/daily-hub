@@ -52,6 +52,11 @@ COMMUTE_DESTINATION_LABEL = (
     (os.getenv("COMMUTE_DESTINATION_LABEL") or "").strip() or "Asok / Central Bangkok"
 )
 COMMUTE_ARRIVE_BY = (os.getenv("COMMUTE_ARRIVE_BY") or "").strip() or "09:00"
+COMMUTE_TRAFFIC_MODEL = (
+    (os.getenv("COMMUTE_TRAFFIC_MODEL") or "").strip().upper() or "BEST_GUESS"
+)
+if COMMUTE_TRAFFIC_MODEL not in ("BEST_GUESS", "PESSIMISTIC", "OPTIMISTIC"):
+    COMMUTE_TRAFFIC_MODEL = "BEST_GUESS"
 COMMUTE_BUFFER_MIN = 10
 DEFAULT_TOLL_MINUTES = 42
 DEFAULT_NO_TOLL_MINUTES = 65
@@ -584,20 +589,34 @@ def _to_routes_waypoint(value: str) -> dict[str, Any]:
     return {"address": value}
 
 
-def _query_google_route_minutes(api_key: str, avoid_tolls: bool) -> int:
+def _query_google_route_minutes(
+    api_key: str,
+    avoid_tolls: bool,
+    departure_timestamp: int | None = None,
+    traffic_model: str = "BEST_GUESS",
+) -> int:
     url = "https://routes.googleapis.com/directions/v2:computeRoutes"
     headers = {
         "Content-Type": "application/json",
         "X-Goog-Api-Key": api_key,
         "X-Goog-FieldMask": "routes.duration",
     }
-    payload = {
+    payload: dict[str, Any] = {
         "origin": _to_routes_waypoint(COMMUTE_ORIGIN),
         "destination": _to_routes_waypoint(COMMUTE_DESTINATION),
         "travelMode": "DRIVE",
-        "routingPreference": "TRAFFIC_AWARE",
         "routeModifiers": {"avoidTolls": avoid_tolls},
     }
+    if departure_timestamp is not None:
+        departure_utc = datetime.fromtimestamp(
+            departure_timestamp, tz=timezone.utc
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        payload["routingPreference"] = "TRAFFIC_AWARE_OPTIMAL"
+        payload["departureTime"] = departure_utc
+        payload["trafficModel"] = traffic_model
+    else:
+        payload["routingPreference"] = "TRAFFIC_AWARE"
+
     resp = HTTP.post(
         url, headers=headers, json=payload, timeout=REQUEST_TIMEOUT_SEC
     )
@@ -610,19 +629,55 @@ def _query_google_route_minutes(api_key: str, avoid_tolls: bool) -> int:
     return max(1, round(seconds / 60))
 
 
-def build_commute() -> dict[str, Any]:
+def build_commute(
+    now_ict: datetime,
+    departure_dt_ict: datetime | None = None,
+) -> dict[str, Any]:
     api_key = os.getenv("GOOGLE_MAPS_API_KEY", "").strip()
     toll_min = DEFAULT_TOLL_MINUTES
     no_toll_min = DEFAULT_NO_TOLL_MINUTES
     source = "default_estimate"
 
+    is_predicted = departure_dt_ict is not None
+    departure_ts = (
+        int(departure_dt_ict.timestamp()) if departure_dt_ict is not None else None
+    )
+
     if api_key:
         try:
-            toll_min = _query_google_route_minutes(api_key, avoid_tolls=False)
-            no_toll_min = _query_google_route_minutes(api_key, avoid_tolls=True)
+            toll_min = _query_google_route_minutes(
+                api_key,
+                avoid_tolls=False,
+                departure_timestamp=departure_ts,
+                traffic_model=COMMUTE_TRAFFIC_MODEL,
+            )
+            no_toll_min = _query_google_route_minutes(
+                api_key,
+                avoid_tolls=True,
+                departure_timestamp=departure_ts,
+                traffic_model=COMMUTE_TRAFFIC_MODEL,
+            )
             source = "google_routes_api"
         except Exception as exc:  # noqa: BLE001 — intentional graceful fallback
-            print(f"[commute] Google Routes API failed, using defaults: {exc}")
+            mode_tag = "predicted" if is_predicted else "live"
+            print(f"[commute:{mode_tag}] Google Routes API failed, using defaults: {exc}")
+
+    if is_predicted:
+        time_12h = departure_dt_ict.strftime("%I:%M %p")
+        traffic_mode = "predicted"
+        traffic_label = (
+            f"Predicted for {time_12h}"
+            if source == "google_routes_api"
+            else f"Default estimate for {time_12h}"
+        )
+    else:
+        now_hhmm = now_ict.strftime("%H:%M")
+        traffic_mode = "live"
+        traffic_label = (
+            f"Live traffic as of {now_hhmm}"
+            if source == "google_routes_api"
+            else f"Default estimate as of {now_hhmm}"
+        )
 
     time_saved = max(0, no_toll_min - toll_min)
     if time_saved >= 10:
@@ -660,6 +715,9 @@ def build_commute() -> dict[str, Any]:
         "buffer_minutes": COMMUTE_BUFFER_MIN,
         "google_maps_url": maps_url,
         "source": source,
+        "traffic_mode": traffic_mode,
+        "traffic_label": traffic_label,
+        "departure_timestamp": departure_ts,
     }
 
 
@@ -730,13 +788,18 @@ def main() -> None:
     print(f"[daily-hub] Updating briefing for {now_ict.strftime('%Y-%m-%d %H:%M ICT')}...")
 
     weather_map, aq_map, aq_fallback_by_day = fetch_open_meteo_maps()
-    base_commute = build_commute()
+
+    today_commute = build_commute(now_ict=now_ict, departure_dt_ict=None)
+    tomorrow_0800_ict = tomorrow_ict.replace(hour=8, minute=0, second=0, microsecond=0)
+    tomorrow_commute = build_commute(
+        now_ict=now_ict, departure_dt_ict=tomorrow_0800_ict
+    )
 
     today_data = build_day_briefing(
-        now_ict, weather_map, aq_map, aq_fallback_by_day, base_commute
+        now_ict, weather_map, aq_map, aq_fallback_by_day, today_commute
     )
     tomorrow_data = build_day_briefing(
-        tomorrow_ict, weather_map, aq_map, aq_fallback_by_day, base_commute
+        tomorrow_ict, weather_map, aq_map, aq_fallback_by_day, tomorrow_commute
     )
 
     priorities = load_existing_priorities()

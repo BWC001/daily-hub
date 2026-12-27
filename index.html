@@ -517,6 +517,19 @@
       flex-wrap: wrap;
     }
 
+    .commute-status-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .commute-traffic-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      text-align: right;
+    }
+
     .segment-compact {
       display: inline-flex;
       background: var(--surface-2);
@@ -1446,7 +1459,10 @@
             <span class="card-icon">🚗</span>
             <span>Smart Commute Alert</span>
           </div>
-          <span id="commute-source-pill" class="pill pill-muted">—</span>
+          <div class="commute-status-stack">
+            <span id="commute-source-pill" class="pill pill-muted">—</span>
+            <span id="commute-traffic-label" class="commute-traffic-label"></span>
+          </div>
         </div>
 
         <div class="commute-controls">
@@ -1773,13 +1789,20 @@
         $("commute-date-badge").textContent = `📅 ${dateLabel}`;
 
         const srcPill = $("commute-source-pill");
+        const isPredicted = c.traffic_mode === "predicted" || (!isToday && c.departure_timestamp);
         if (c.source === "google_routes_api") {
-          srcPill.textContent = "Live Traffic";
-          srcPill.className = "pill pill-good";
+          if (isPredicted) {
+            srcPill.textContent = "Predicted";
+            srcPill.className = "pill pill-info";
+          } else {
+            srcPill.textContent = "Live Traffic";
+            srcPill.className = "pill pill-good";
+          }
         } else {
-          srcPill.textContent = "Est. Default";
+          srcPill.textContent = isPredicted ? "Est. 08:00 AM" : "Est. Default";
           srcPill.className = "pill pill-muted";
         }
+        $("commute-traffic-label").textContent = c.traffic_label || "";
 
         $("commute-route-label").textContent = `${c.origin_label} → ${c.destination_label}`;
         $("toll-mins").textContent = c.toll_minutes;
