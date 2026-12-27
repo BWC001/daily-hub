@@ -1276,56 +1276,52 @@
         <button id="sidebar-close-btn" class="sidebar-close-btn" type="button" title="Close menu" aria-label="Close menu">✕</button>
       </div>
 
-      <nav class="nav-section" aria-label="Pages and sections">
+      <nav class="nav-section" aria-label="Go to">
         <div class="nav-section-label">Go to</div>
-        <a class="nav-item active" href="#top" data-nav="briefing" title="Morning Briefing">
-          <span class="nav-icon">☀️</span>
+        <a class="nav-item active" href="#briefing-section" data-nav="briefing" title="Morning Briefing">
+          <span class="nav-icon">🌅</span>
           <span class="nav-label">Morning Briefing</span>
-        </a>
-        <a class="nav-item" href="#commute-section" data-nav="commute" title="Commute / การเดินทาง">
-          <span class="nav-icon">🚗</span>
-          <span class="nav-label">Commute / การเดินทาง</span>
         </a>
         <a class="nav-item" href="#priorities-section" data-nav="priorities" title="Top 3 Priorities">
           <span class="nav-icon">🎯</span>
           <span class="nav-label">Top 3 Priorities</span>
         </a>
-        <a class="nav-item" href="./watchlist.html" title="Movie Watchlist">
-          <span class="nav-icon">🎬</span>
-          <span class="nav-label">Watchlist</span>
+        <a class="nav-item" href="#commute-section" data-nav="commute" title="Commute / การเดินทาง">
+          <span class="nav-icon">🚗</span>
+          <span class="nav-label">Commute / การเดินทาง</span>
         </a>
-        <a class="nav-item" href="#card-vitamins" data-nav="vitamins" title="Vitamins & Supplements">
+        <a class="nav-item" href="#vitamins-section" data-nav="vitamins" title="Vitamins & Supplements">
           <span class="nav-icon">💊</span>
           <span class="nav-label">Vitamins &amp; Supplements</span>
         </a>
-        <a class="nav-item" href="#card-price-tracker" data-nav="price" title="Price Tracker">
+        <a class="nav-item" href="#price-tracker-section" data-nav="price" title="Price Tracker">
           <span class="nav-icon">🏷️</span>
           <span class="nav-label">Price Tracker</span>
         </a>
+        <a class="nav-item" href="watchlist.html" title="Watchlist">
+          <span class="nav-icon">📺</span>
+          <span class="nav-label">Watchlist</span>
+        </a>
       </nav>
 
-      <div class="nav-section" aria-label="Briefing day switcher">
-        <div class="nav-section-label">Briefing Day</div>
-        <button id="side-day-today" class="nav-item" type="button" data-day="today" title="Today">
-          <span class="nav-icon">📅</span>
-          <span class="nav-label">Today</span>
-        </button>
-        <button id="side-day-tomorrow" class="nav-item" type="button" data-day="tomorrow" title="Tomorrow">
-          <span class="nav-icon">🗓️</span>
-          <span class="nav-label">Tomorrow</span>
-        </button>
-      </div>
-
-      <div class="sidebar-footer nav-section" aria-label="External quick links">
-        <div class="nav-section-label">Quick Sheets</div>
-        <a class="nav-item" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer" title="Open Google Sheet">
+      <div class="sidebar-footer nav-section" aria-label="Quick Links / System">
+        <div class="nav-section-label">Quick Links / System</div>
+        <a class="nav-item" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer" title="My_Daily_Hub (Google Sheets)">
           <span class="nav-icon">📊</span>
-          <span class="nav-label">Google Sheet ↗</span>
+          <span class="nav-label">My_Daily_Hub</span>
+        </a>
+        <a class="nav-item" href="https://github.com/bwc001/daily-hub/actions" target="_blank" rel="noopener noreferrer" title="GitHub Actions (Workflows)">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">GitHub Actions</span>
+        </a>
+        <a class="nav-item" href="https://github.com/bwc001/daily-hub/settings/secrets/actions" target="_blank" rel="noopener noreferrer" title="GitHub Secrets">
+          <span class="nav-icon">🔑</span>
+          <span class="nav-label">GitHub Secrets</span>
         </a>
       </div>
     </aside>
 
-    <div class="main-wrap" id="top">
+    <div class="main-wrap" id="briefing-section">
       <main class="app">
         <header class="topbar">
           <div class="topbar-left">
@@ -1521,7 +1517,7 @@
 
     <!-- 5. Vitamins & Supplements -->
     <section class="vitamins-section" aria-label="Vitamins and Supplements">
-      <article class="card" id="card-vitamins">
+      <article class="card" id="vitamins-section">
         <div class="card-header">
           <div class="card-title">
             <span class="card-icon">💊</span>
@@ -1539,7 +1535,7 @@
 
     <!-- 6. Price Tracker -->
     <section class="price-section" aria-label="Price Tracker">
-      <article class="card" id="card-price-tracker">
+      <article class="card" id="price-tracker-section">
         <div class="card-header">
           <div class="card-title">
             <span class="card-icon">🏷️</span>
@@ -1668,9 +1664,6 @@
         $("tab-today").setAttribute("aria-selected", String(isToday));
         $("tab-tomorrow").classList.toggle("active", !isToday);
         $("tab-tomorrow").setAttribute("aria-selected", String(!isToday));
-
-        $("side-day-today").classList.toggle("active", isToday);
-        $("side-day-tomorrow").classList.toggle("active", !isToday);
 
         const hintEl = $("day-hint");
         if (autoSelectedEvening && selectedDayKey === "tomorrow") {
@@ -2319,7 +2312,7 @@
       });
 
       function pulseFocusCard(selector) {
-        if (!selector || !selector.startsWith("#") || selector === "#top") return;
+        if (!selector || !selector.startsWith("#") || selector === "#briefing-section") return;
         const target = document.querySelector(selector);
         if (!target || !target.classList.contains("card")) return;
         target.classList.remove("is-focused");
@@ -2352,7 +2345,7 @@
         setDrawer(false);
       }
 
-      ["tab-today", "tab-tomorrow", "side-day-today", "side-day-tomorrow"].forEach((id) => {
+      ["tab-today", "tab-tomorrow"].forEach((id) => {
         $(id).addEventListener("click", () => switchDay($(id).dataset.day));
       });
 
