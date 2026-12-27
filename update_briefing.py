@@ -57,6 +57,7 @@ DEFAULT_TOLL_MINUTES = 42
 DEFAULT_NO_TOLL_MINUTES = 65
 
 PRICE_TRACKER_CSV_URL = (os.getenv("PRICE_TRACKER_CSV_URL") or "").strip()
+VITAMIN_CSV_URL = (os.getenv("VITAMIN_CSV_URL") or "").strip()
 
 REQUEST_TIMEOUT_SEC = 15
 DATA_FILE = Path(__file__).resolve().parent / "data.json"
@@ -185,9 +186,9 @@ def fetch_price_tracker() -> list[dict[str, Any]]:
     try:
         resp = HTTP.get(PRICE_TRACKER_CSV_URL, timeout=REQUEST_TIMEOUT_SEC)
         resp.raise_for_status()
-        resp.encoding = resp.encoding or "utf-8"
+        csv_text = resp.content.decode("utf-8-sig", errors="replace")
 
-        reader = csv.DictReader(io.StringIO(resp.text))
+        reader = csv.DictReader(io.StringIO(csv_text))
         parsed_items: list[dict[str, Any]] = []
 
         for row in reader:
@@ -219,6 +220,92 @@ def fetch_price_tracker() -> list[dict[str, Any]]:
         return parsed_items
     except Exception as exc:  # noqa: BLE001 — preserve existing data on fetch/parse failure
         print(f"[price_tracker] CSV fetch failed, keeping existing data: {exc}")
+        return existing
+
+
+def load_existing_vitamins() -> list[dict[str, Any]]:
+    if not DATA_FILE.exists():
+        return []
+    try:
+        existing = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+        items = existing.get("vitamins")
+        if isinstance(items, list):
+            return items
+    except (OSError, ValueError):
+        pass
+    return []
+
+
+def fetch_vitamins() -> list[dict[str, Any]]:
+    existing = load_existing_vitamins()
+    if not VITAMIN_CSV_URL:
+        return existing
+
+    try:
+        resp = HTTP.get(VITAMIN_CSV_URL, timeout=REQUEST_TIMEOUT_SEC)
+        resp.raise_for_status()
+        csv_text = resp.content.decode("utf-8-sig", errors="replace")
+
+        reader = csv.DictReader(io.StringIO(csv_text))
+        parsed_items: list[dict[str, Any]] = []
+
+        for row in reader:
+            norm = {
+                (k or "").strip().lower().replace(" ", "_"): (v or "").strip()
+                for k, v in row.items()
+            }
+            name = (
+                norm.get("name")
+                or norm.get("vitamin")
+                or norm.get("supplement")
+                or norm.get("ชื่อ")
+                or ""
+            )
+            if not name:
+                continue
+
+            parsed_items.append(
+                {
+                    "name": name,
+                    "dosage": (
+                        norm.get("dosage")
+                        or norm.get("dose")
+                        or norm.get("amount")
+                        or norm.get("ปริมาณ")
+                        or norm.get("ขนาด")
+                        or ""
+                    ),
+                    "timing": (
+                        norm.get("timing")
+                        or norm.get("time")
+                        or norm.get("เวลา")
+                        or norm.get("ช่วงเวลา")
+                        or ""
+                    ),
+                    "pair_with": (
+                        norm.get("pair_with")
+                        or norm.get("pair")
+                        or norm.get("take_with")
+                        or norm.get("ทานคู่")
+                        or norm.get("กินคู่")
+                        or ""
+                    ),
+                    "avoid_with": (
+                        norm.get("avoid_with")
+                        or norm.get("avoid")
+                        or norm.get("dont_mix")
+                        or norm.get("เลี่ยง")
+                        or norm.get("ห้ามคู่")
+                        or ""
+                    ),
+                    "status": norm.get("status") or norm.get("สถานะ") or "",
+                }
+            )
+
+        print(f"[vitamins] Synced {len(parsed_items)} items from Google Sheets CSV.")
+        return parsed_items
+    except Exception as exc:  # noqa: BLE001 — preserve existing data on fetch/parse failure
+        print(f"[vitamins] CSV fetch failed, keeping existing data: {exc}")
         return existing
 
 
@@ -591,6 +678,7 @@ def main() -> None:
     sleep_caffeine = build_sleep_caffeine(running["wake_time"])
     commute = build_commute()
     priorities = load_existing_priorities()
+    vitamins = fetch_vitamins()
     price_tracker = fetch_price_tracker()
 
     payload = {
@@ -607,6 +695,7 @@ def main() -> None:
         "sleep_caffeine": sleep_caffeine,
         "commute": commute,
         "priorities": priorities,
+        "vitamins": vitamins,
         "price_tracker": price_tracker,
     }
 

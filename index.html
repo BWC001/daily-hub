@@ -753,6 +753,129 @@
       max-width: 440px;
     }
 
+    /* Vitamins & Supplements */
+    .vitamins-section {
+      margin-top: 18px;
+    }
+
+    .vit-groups {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .vit-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .vit-group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .vit-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 700px) {
+      .vit-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .vit-item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    .vit-item.is-taken {
+      opacity: 0.62;
+      background: rgba(52, 211, 153, 0.06);
+      border-color: rgba(52, 211, 153, 0.25);
+    }
+
+    .vit-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vit-name-row {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+    }
+
+    .vit-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .vit-item.is-taken .vit-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .vit-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .vit-timing-morning {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+    }
+
+    .vit-timing-noon {
+      background: rgba(251, 191, 36, 0.14);
+      color: #fcd34d;
+      border: 1px solid rgba(251, 191, 36, 0.3);
+    }
+
+    .vit-timing-night {
+      background: rgba(129, 140, 248, 0.16);
+      color: #c7d2fe;
+      border: 1px solid rgba(129, 140, 248, 0.35);
+    }
+
+    .vit-notes {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+    }
+
+    .vit-pair {
+      color: #6ee7b7;
+    }
+
+    .vit-avoid {
+      color: #fda4af;
+    }
+
     /* Footer & Alerts */
     .error-banner {
       display: none;
@@ -936,7 +1059,25 @@
       </article>
     </section>
 
-    <!-- 5. Price Tracker -->
+    <!-- 5. Vitamins & Supplements -->
+    <section class="vitamins-section" aria-label="Vitamins and Supplements">
+      <article class="card" id="card-vitamins">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="card-icon">💊</span>
+            <span>Vitamins &amp; Supplements</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <span id="vitamins-pill" class="pill pill-muted">0 Items</span>
+            <a class="link-btn" href="https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit" target="_blank" rel="noopener noreferrer">Open Sheet ↗</a>
+          </div>
+        </div>
+
+        <div id="vitamins-body"></div>
+      </article>
+    </section>
+
+    <!-- 6. Price Tracker -->
     <section class="price-section" aria-label="Price Tracker">
       <article class="card" id="card-price-tracker">
         <div class="card-header">
@@ -962,6 +1103,7 @@
   <script>
     (function () {
       const STORAGE_PREFIX = "dailyHub.priorities.v1.";
+      const VITAMINS_STORAGE_PREFIX = "dailyHub.vitamins.v1.";
       const CUSTOM_TEXT_KEY = "dailyHub.priorities.customTexts.v1";
       const PRICE_SHEET_URL = "https://docs.google.com/spreadsheets/d/1H0LEtaU720LABH4VKx6y5aRq4u05hg6J_Ch1iAiq9Ss/edit";
 
@@ -1371,6 +1513,212 @@
         body.appendChild(grid);
       }
 
+      function getVitaminsDateKey() {
+        if (briefingData?.date_iso) return VITAMINS_STORAGE_PREFIX + briefingData.date_iso;
+        return VITAMINS_STORAGE_PREFIX + new Date().toISOString().slice(0, 10);
+      }
+
+      function loadVitaminsTaken() {
+        try {
+          return JSON.parse(localStorage.getItem(getVitaminsDateKey()) || "{}");
+        } catch {
+          return {};
+        }
+      }
+
+      function saveVitaminsTaken(map) {
+        localStorage.setItem(getVitaminsDateKey(), JSON.stringify(map));
+      }
+
+      function classifyVitaminTiming(timingRaw) {
+        const t = String(timingRaw || "").trim().toLowerCase();
+        if (t.includes("เช้า") || /morning|breakfast|\bam\b/.test(t)) {
+          return { key: "morning", label: "🌅 เช้า", badgeClass: "vit-timing-morning", order: 1 };
+        }
+        if (t.includes("เที่ยง") || t.includes("กลางวัน") || /noon|midday|lunch|afternoon/.test(t)) {
+          return { key: "noon", label: "☀️ เที่ยง", badgeClass: "vit-timing-noon", order: 2 };
+        }
+        if (t.includes("ก่อนนอน") || t.includes("เย็น") || t.includes("ค่ำ") || /bed|night|evening|dinner|\bpm\b/.test(t)) {
+          return { key: "night", label: "🌙 ก่อนนอน", badgeClass: "vit-timing-night", order: 3 };
+        }
+        return { key: "other", label: "💊 อื่นๆ", badgeClass: "pill-muted", order: 4 };
+      }
+
+      function vitaminStatusPillClass(status) {
+        const s = String(status || "").trim().toLowerCase();
+        if (!s) return "pill-muted";
+        if (s.includes("กินอยู่") || s.includes("พร้อม") || /active|ok|taking|good|in stock/.test(s)) return "pill-good";
+        if (s.includes("ใกล้หมด") || s.includes("รอ") || /low|reorder|soon|wait/.test(s)) return "pill-warn";
+        if (s.includes("หมด") || s.includes("หยุด") || /out|pause|stop|empty/.test(s)) return "pill-danger";
+        return "pill-info";
+      }
+
+      function renderVitamins(data) {
+        const items = Array.isArray(data?.vitamins) ? data.vitamins : [];
+        const body = $("vitamins-body");
+        const pill = $("vitamins-pill");
+        body.innerHTML = "";
+
+        if (items.length === 0) {
+          pill.textContent = "0 Items";
+          pill.className = "pill pill-muted";
+
+          const empty = document.createElement("div");
+          empty.className = "price-empty";
+          empty.innerHTML = `
+            <p>No vitamins or supplements in <code>data.json</code> yet. Add your daily stack in Google Sheets or connect <code>VITAMIN_CSV_URL</code> to sync automatically.</p>
+            <a class="btn" href="${PRICE_SHEET_URL}" target="_blank" rel="noopener noreferrer">💊 Edit in Google Sheets ↗</a>
+          `;
+          body.appendChild(empty);
+          return;
+        }
+
+        const takenMap = loadVitaminsTaken();
+        const groups = new Map();
+        let takenCount = 0;
+
+        items.forEach((item, idx) => {
+          const itemKey = `${item.name || "vit"}_${item.timing || ""}_${idx}`;
+          const isTaken = Boolean(takenMap[itemKey]);
+          if (isTaken) takenCount++;
+
+          const bucket = classifyVitaminTiming(item.timing);
+          if (!groups.has(bucket.key)) {
+            groups.set(bucket.key, { ...bucket, entries: [] });
+          }
+          groups.get(bucket.key).entries.push({ item, itemKey, isTaken, bucket });
+        });
+
+        pill.textContent = `${takenCount} / ${items.length} Taken`;
+        pill.className = "pill " + (takenCount === items.length ? "pill-good" : "pill-info");
+
+        const sortedGroups = Array.from(groups.values()).sort((a, b) => a.order - b.order);
+        const container = document.createElement("div");
+        container.className = "vit-groups";
+
+        sortedGroups.forEach((group) => {
+          const section = document.createElement("div");
+
+          const header = document.createElement("div");
+          header.className = "vit-group-header";
+          const title = document.createElement("div");
+          title.className = "vit-group-title";
+          title.textContent = group.label;
+          const count = document.createElement("span");
+          count.className = "pill " + group.badgeClass;
+          count.textContent = `${group.entries.length}`;
+          header.appendChild(title);
+          header.appendChild(count);
+          section.appendChild(header);
+
+          const grid = document.createElement("div");
+          grid.className = "vit-grid";
+
+          group.entries.forEach(({ item, itemKey, isTaken, bucket }) => {
+            const card = document.createElement("div");
+            card.className = "vit-item" + (isTaken ? " is-taken" : "");
+
+            const head = document.createElement("div");
+            head.className = "vit-item-head";
+
+            const nameRow = document.createElement("div");
+            nameRow.className = "vit-name-row";
+            nameRow.setAttribute("role", "checkbox");
+            nameRow.setAttribute("aria-checked", String(isTaken));
+            nameRow.tabIndex = 0;
+
+            const check = document.createElement("span");
+            check.className = "priority-checkbox";
+            if (isTaken) {
+              check.style.background = "var(--good)";
+              check.style.borderColor = "var(--good)";
+            }
+            check.textContent = isTaken ? "✓" : "";
+
+            const nameEl = document.createElement("span");
+            nameEl.className = "vit-name";
+            nameEl.textContent = item.name || "Unnamed supplement";
+
+            nameRow.appendChild(check);
+            nameRow.appendChild(nameEl);
+
+            const toggle = () => {
+              const latest = loadVitaminsTaken();
+              latest[itemKey] = !latest[itemKey];
+              saveVitaminsTaken(latest);
+              renderVitamins(briefingData);
+            };
+            nameRow.addEventListener("click", toggle);
+            nameRow.addEventListener("keydown", (e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                toggle();
+              }
+            });
+
+            head.appendChild(nameRow);
+
+            if (item.status) {
+              const statusEl = document.createElement("span");
+              statusEl.className = "pill " + vitaminStatusPillClass(item.status);
+              statusEl.textContent = item.status;
+              head.appendChild(statusEl);
+            }
+
+            card.appendChild(head);
+
+            const badges = document.createElement("div");
+            badges.className = "vit-badges";
+
+            if (item.timing) {
+              const tBadge = document.createElement("span");
+              tBadge.className = "pill " + bucket.badgeClass;
+              tBadge.textContent = item.timing;
+              badges.appendChild(tBadge);
+            }
+
+            if (item.dosage) {
+              const dBadge = document.createElement("span");
+              dBadge.className = "priority-tag";
+              dBadge.textContent = item.dosage;
+              badges.appendChild(dBadge);
+            }
+
+            if (badges.childNodes.length > 0) {
+              card.appendChild(badges);
+            }
+
+            if (item.pair_with || item.avoid_with) {
+              const notes = document.createElement("div");
+              notes.className = "vit-notes";
+
+              if (item.pair_with) {
+                const pairEl = document.createElement("div");
+                pairEl.className = "vit-pair";
+                pairEl.textContent = `✓ ทานคู่: ${item.pair_with}`;
+                notes.appendChild(pairEl);
+              }
+
+              if (item.avoid_with) {
+                const avoidEl = document.createElement("div");
+                avoidEl.className = "vit-avoid";
+                avoidEl.textContent = `✕ เลี่ยงคู่: ${item.avoid_with}`;
+                notes.appendChild(avoidEl);
+              }
+
+              card.appendChild(notes);
+            }
+
+            grid.appendChild(card);
+          });
+
+          section.appendChild(grid);
+          container.appendChild(section);
+        });
+
+        body.appendChild(container);
+      }
+
       async function loadBriefing() {
         const errEl = $("error-banner");
         errEl.style.display = "none";
@@ -1387,6 +1735,7 @@
           renderSleep(briefingData.running?.wake_time || "05:00");
           renderCommute(briefingData);
           renderPriorities();
+          renderVitamins(briefingData);
           renderPriceTracker(briefingData);
         } catch (err) {
           errEl.style.display = "block";
