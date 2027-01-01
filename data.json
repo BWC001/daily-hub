@@ -1,7 +1,7 @@
 {
-  "updated_at": "2026-12-31T09:12:05+07:00",
-  "date_iso": "2026-12-31",
-  "date_label": "Thu, 31 Dec 2026",
+  "updated_at": "2027-01-01T09:29:15+07:00",
+  "date_iso": "2027-01-01",
+  "date_label": "Fri, 01 Jan 2027",
   "location": {
     "name": "Bang Phli, Samut Prakan",
     "lat": 13.608,
@@ -9,113 +9,17 @@
     "timezone": "Asia/Bangkok"
   },
   "today": {
-    "date_iso": "2026-12-31",
-    "date_label": "Thu, 31 Dec 2026",
-    "alarm": {
-      "can_run": false,
-      "status_label": "SKIP OUTDOOR RUN",
-      "reason": "Indoor / rest day recommended due to elevated PM 2.5 (75.0 µg/m³).",
-      "window_label": "05:00 – 07:00",
-      "rain_probability_pct": 0,
-      "pm25": 75.0,
-      "pm25_category": "Unhealthy",
-      "temperature_c": 21.2,
-      "wake_time": "07:00",
-      "thresholds": {
-        "max_rain_pct": 40,
-        "max_pm25": 50.0
-      }
-    },
-    "weather_hourly": [
-      {
-        "time": "05:00",
-        "rain_probability_pct": 0,
-        "pm25": 75.0,
-        "temperature_c": 21.3
-      },
-      {
-        "time": "06:00",
-        "rain_probability_pct": 0,
-        "pm25": 71.0,
-        "temperature_c": 21.0
-      },
-      {
-        "time": "07:00",
-        "rain_probability_pct": 0,
-        "pm25": 69.6,
-        "temperature_c": 21.3
-      }
-    ],
-    "training_plan": {
-      "weekday": "Thursday",
-      "title": "Indoor Swap (Tempo Run)",
-      "detail": "Treadmill, indoor cycling, or 25 min core & mobility instead of outdoor run"
-    },
-    "sleep_caffeine": {
-      "wake_time": "07:00",
-      "fall_asleep_buffer_min": 15,
-      "recommended_bedtime": "23:15",
-      "bedtime_options": [
-        {
-          "cycles": 6,
-          "hours": 9.0,
-          "bedtime": "21:45",
-          "label": "Optimal Recovery",
-          "recommended": false
-        },
-        {
-          "cycles": 5,
-          "hours": 7.5,
-          "bedtime": "23:15",
-          "label": "Recommended",
-          "recommended": true
-        },
-        {
-          "cycles": 4,
-          "hours": 6.0,
-          "bedtime": "00:45",
-          "label": "Latest / Max",
-          "recommended": false
-        }
-      ],
-      "caffeine_cutoff": {
-        "ideal_10h": "13:15",
-        "latest_8h": "15:15",
-        "window_label": "13:15 – 15:15"
-      }
-    },
-    "commute": {
-      "origin_label": "Bang Phli",
-      "destination_label": "Asok / Central Bangkok",
-      "target_arrival": "09:00",
-      "toll_minutes": 31,
-      "no_toll_minutes": 37,
-      "time_saved_minutes": 6,
-      "recommended_route": "no_toll",
-      "recommended_label": "Skip Toll (Local Route)",
-      "leave_by": "08:13",
-      "buffer_minutes": 10,
-      "google_maps_url": "https://www.google.com/maps/dir/?api=1&origin=13.608%2C100.713&destination=13.7367%2C100.5603&travelmode=driving&avoid=tolls",
-      "source": "google_routes_api",
-      "traffic_mode": "live",
-      "traffic_label": "Live traffic as of 09:12",
-      "departure_timestamp": null,
-      "date_label": "Thu, 31 Dec 2026",
-      "is_weekend": false
-    }
-  },
-  "tomorrow": {
     "date_iso": "2027-01-01",
     "date_label": "Fri, 01 Jan 2027",
     "alarm": {
       "can_run": false,
       "status_label": "SKIP OUTDOOR RUN",
-      "reason": "Indoor / rest day recommended due to elevated PM 2.5 (64.5 µg/m³).",
+      "reason": "Indoor / rest day recommended due to elevated PM 2.5 (63.8 µg/m³).",
       "window_label": "05:00 – 07:00",
       "rain_probability_pct": 0,
-      "pm25": 64.5,
+      "pm25": 63.8,
       "pm25_category": "Unhealthy",
-      "temperature_c": 22.5,
+      "temperature_c": 22.3,
       "wake_time": "07:00",
       "thresholds": {
         "max_rain_pct": 40,
@@ -126,20 +30,20 @@
       {
         "time": "05:00",
         "rain_probability_pct": 0,
-        "pm25": 64.5,
-        "temperature_c": 22.8
+        "pm25": 63.8,
+        "temperature_c": 22.5
       },
       {
         "time": "06:00",
         "rain_probability_pct": 0,
-        "pm25": 61.0,
-        "temperature_c": 22.4
+        "pm25": 55.2,
+        "temperature_c": 22.2
       },
       {
         "time": "07:00",
         "rain_probability_pct": 0,
-        "pm25": 58.4,
-        "temperature_c": 22.2
+        "pm25": 50.1,
+        "temperature_c": 22.1
       }
     ],
     "training_plan": {
@@ -184,20 +88,116 @@
       "origin_label": "Bang Phli",
       "destination_label": "Asok / Central Bangkok",
       "target_arrival": "09:00",
-      "toll_minutes": 48,
-      "no_toll_minutes": 52,
-      "time_saved_minutes": 4,
+      "toll_minutes": 30,
+      "no_toll_minutes": 35,
+      "time_saved_minutes": 5,
       "recommended_route": "no_toll",
       "recommended_label": "Skip Toll (Local Route)",
-      "leave_by": "07:58",
+      "leave_by": "08:15",
+      "buffer_minutes": 10,
+      "google_maps_url": "https://www.google.com/maps/dir/?api=1&origin=13.608%2C100.713&destination=13.7367%2C100.5603&travelmode=driving&avoid=tolls",
+      "source": "google_routes_api",
+      "traffic_mode": "live",
+      "traffic_label": "Live traffic as of 09:29",
+      "departure_timestamp": null,
+      "date_label": "Fri, 01 Jan 2027",
+      "is_weekend": false
+    }
+  },
+  "tomorrow": {
+    "date_iso": "2027-01-02",
+    "date_label": "Sat, 02 Jan 2027",
+    "alarm": {
+      "can_run": true,
+      "status_label": "GOOD TO RUN",
+      "reason": "Clear morning window: rain 0% and PM 2.5 11.3 µg/m³.",
+      "window_label": "05:00 – 07:00",
+      "rain_probability_pct": 0,
+      "pm25": 11.3,
+      "pm25_category": "Good",
+      "temperature_c": 22.6,
+      "wake_time": "05:00",
+      "thresholds": {
+        "max_rain_pct": 40,
+        "max_pm25": 50.0
+      }
+    },
+    "weather_hourly": [
+      {
+        "time": "05:00",
+        "rain_probability_pct": 0,
+        "pm25": 9.9,
+        "temperature_c": 22.8
+      },
+      {
+        "time": "06:00",
+        "rain_probability_pct": 0,
+        "pm25": 10.2,
+        "temperature_c": 22.5
+      },
+      {
+        "time": "07:00",
+        "rain_probability_pct": 0,
+        "pm25": 11.3,
+        "temperature_c": 22.4
+      }
+    ],
+    "training_plan": {
+      "weekday": "Saturday",
+      "title": "Progression Run",
+      "detail": "8 km starting easy and finishing final 2 km steady"
+    },
+    "sleep_caffeine": {
+      "wake_time": "05:00",
+      "fall_asleep_buffer_min": 15,
+      "recommended_bedtime": "21:15",
+      "bedtime_options": [
+        {
+          "cycles": 6,
+          "hours": 9.0,
+          "bedtime": "19:45",
+          "label": "Optimal Recovery",
+          "recommended": false
+        },
+        {
+          "cycles": 5,
+          "hours": 7.5,
+          "bedtime": "21:15",
+          "label": "Recommended",
+          "recommended": true
+        },
+        {
+          "cycles": 4,
+          "hours": 6.0,
+          "bedtime": "22:45",
+          "label": "Latest / Max",
+          "recommended": false
+        }
+      ],
+      "caffeine_cutoff": {
+        "ideal_10h": "11:15",
+        "latest_8h": "13:15",
+        "window_label": "11:15 – 13:15"
+      }
+    },
+    "commute": {
+      "origin_label": "Bang Phli",
+      "destination_label": "Asok / Central Bangkok",
+      "target_arrival": "09:00",
+      "toll_minutes": 32,
+      "no_toll_minutes": 38,
+      "time_saved_minutes": 6,
+      "recommended_route": "no_toll",
+      "recommended_label": "Skip Toll (Local Route)",
+      "leave_by": "08:12",
       "buffer_minutes": 10,
       "google_maps_url": "https://www.google.com/maps/dir/?api=1&origin=13.608%2C100.713&destination=13.7367%2C100.5603&travelmode=driving&avoid=tolls",
       "source": "google_routes_api",
       "traffic_mode": "predicted",
       "traffic_label": "Predicted for 08:00 AM",
-      "departure_timestamp": 1798765200,
-      "date_label": "Fri, 01 Jan 2027",
-      "is_weekend": false
+      "departure_timestamp": 1798851600,
+      "date_label": "Sat, 02 Jan 2027",
+      "is_weekend": true
     }
   },
   "priorities": [
